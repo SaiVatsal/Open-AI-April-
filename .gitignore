@@ -1,0 +1,21 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+
+# Database & Runtime Cache files
+memory.db
+image_cache.json
+.dependencies_installed
+launch_gui.py
+captured_image.png
+
+# User specific or system files
+.DS_Store
+Thumbs.db
