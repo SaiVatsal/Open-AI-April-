@@ -103,37 +103,7 @@ def run_uvicorn_server(python_exe):
     cmd = [python_exe, "-m", "uvicorn", "backend.app:app", "--host", "127.0.0.1", "--port", "8000", "--log-level", "warning"]
     return subprocess.Popen(cmd)
 
-def launch_ui():
-    log("Launching user interface...")
-    
-    # Expose Minimize/Close API
-    class Api:
-        def minimize(self):
-            if webview.windows:
-                webview.windows[0].minimize()
-        def close(self):
-            if webview.windows:
-                webview.windows[0].destroy()
-                
-    api = Api()
-    
-    try:
-        import webview
-        # Start PyWebView frameless window
-        window = webview.create_window(
-            "April Voice Assistant", 
-            "http://127.0.0.1:8000", 
-            js_api=api,
-            width=1000,
-            height=700,
-            frameless=True,
-            easy_drag=True
-        )
-        webview.start()
-        return True
-    except Exception as e:
-        log(f"PyWebView interface failed to load: {e}")
-        return False
+
 
 def open_fallback_browser():
     log("Falling back to system browser/app mode...")
@@ -191,54 +161,18 @@ if __name__ == "__main__":
     # 4. Launch PyWebView GUI
     ui_success = False
     try:
-        # Import webview from venv to launch the GUI
         # We run a small helper python script to run webview on main thread
         # because importing PyWebView in this process might fail if it is not installed in the global interpreter.
         # So we run it inside the virtual environment python!
         # This is extremely smart because it runs the GUI code using the venv which has pywebview installed!
         gui_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "launch_gui.py")
         
-        # Write launch_gui.py temporarily or permanently
-        with open(gui_script, "w", encoding="utf-8") as f:
-            f.write("""import webview
-import sys
-
-class Api:
-    def __init__(self):
-        self.is_maximized = False
-    def minimize(self):
-        if webview.windows:
-            webview.windows[0].minimize()
-    def maximize(self):
-        if webview.windows:
-            if self.is_maximized:
-                webview.windows[0].restore()
-                self.is_maximized = False
-            else:
-                webview.windows[0].maximize()
-                self.is_maximized = True
-    def close(self):
-        if webview.windows:
-            webview.windows[0].destroy()
-
-try:
-    window = webview.create_window(
-        "April Voice Assistant", 
-        "http://127.0.0.1:8000", 
-        js_api=Api(),
-        width=1000,
-        height=700,
-        frameless=True,
-        easy_drag=True
-    )
-    webview.start()
-except Exception as e:
-    sys.exit(1)
-""")
-            
-        res = subprocess.run([python_exe, gui_script])
-        if res.returncode == 0:
-            ui_success = True
+        if not os.path.exists(gui_script):
+            log(f"Error: GUI script not found at {gui_script}")
+        else:
+            res = subprocess.run([python_exe, gui_script])
+            if res.returncode == 0:
+                ui_success = True
     except Exception as e:
         log(f"Error launching GUI subprocess: {e}")
         

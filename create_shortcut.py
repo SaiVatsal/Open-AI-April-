@@ -7,7 +7,10 @@ def create_desktop_shortcut():
         os.path.join(os.path.expanduser("~"), "OneDrive - Personal", "Desktop")
     ]
     
-    vbs_content = 'Set WshShell = CreateObject("WScript.Shell")\nWshShell.Run chr(34) & "c:\\Open April\\run.bat" & chr(34), 0, False\nSet WshShell = Nothing\n'
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    run_bat = os.path.join(base_dir, "run.bat")
+    
+    vbs_content = f'Set WshShell = CreateObject("WScript.Shell")\nWshShell.Run chr(34) & "{run_bat}" & chr(34), 0, False\nSet WshShell = Nothing\n'
     created = []
     
     for path in desktop_paths:

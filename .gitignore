@@ -13,7 +13,6 @@ ENV/
 memory.db
 image_cache.json
 .dependencies_installed
-launch_gui.py
 captured_image.png
 
 # User specific or system files
