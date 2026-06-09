@@ -31,8 +31,8 @@ def ensure_venv_and_dependencies():
         
     # Check if key dependencies are installed, if not run install
     try:
-        # Try importing fastapi from venv python
-        res = subprocess.run([python_exe, "-c", "import fastapi"], capture_output=True)
+        # Try importing dependencies from venv python
+        res = subprocess.run([python_exe, "-c", "import fastapi, uvicorn, sounddevice, numpy, vosk, pyttsx3, requests, pypdf, pywebview, psutil, cv2"], capture_output=True)
         if res.returncode != 0:
             raise ImportError
     except (FileNotFoundError, ImportError):
