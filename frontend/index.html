@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>April Voice Assistant</title>
+    <!-- Outfit and Space Grotesk Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div class="app-container" id="app">
+        <!-- Title bar for frameless drag handling -->
+        <div class="title-bar" id="titleBar">
+            <div class="app-logo">
+                <span class="logo-dot"></span>
+                <span class="logo-text">APRIL</span>
+            </div>
+            <div class="window-controls">
+                <button class="win-btn" id="btnMinimize" title="Minimize">—</button>
+                <button class="win-btn" id="btnClose" title="Close">×</button>
+            </div>
+        </div>
+
+        <div class="main-layout">
+            <!-- Left Side: Interactive Orb & Voice controls -->
+            <div class="orb-section">
+                <div class="orb-container">
+                    <div class="orb-outer" id="orbOuter">
+                        <div class="orb-inner" id="orbInner"></div>
+                    </div>
+                </div>
+                <div class="state-label" id="stateLabel">Idle</div>
+                <div class="orb-instruction">Click the Orb to talk, or drop files here</div>
+                
+                <div class="control-actions">
+                    <button class="control-btn mic-btn" id="btnMic" title="Toggle Listening">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/>
+                        </svg>
+                    </button>
+                    <button class="control-btn camera-btn" id="btnCamera" title="Take Webcam Photo">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M4 4h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/>
+                        </svg>
+                    </button>
+                    <button class="control-btn stop-btn" id="btnStop" title="Stop Assistant Speaking">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- File drop indicator -->
+                <div class="file-status-box" id="fileStatusBox">
+                    <div class="file-icon">📁</div>
+                    <div class="file-details">
+                        <div class="file-name" id="fileName">No file loaded</div>
+                        <div class="file-type" id="fileType">Drop a PDF, Image, or Code file</div>
+                    </div>
+                    <button class="clear-file-btn" id="btnClearFile" title="Remove File">×</button>
+                </div>
+            </div>
+
+            <!-- Middle: Transcript and Conversation logs -->
+            <div class="chat-section">
+                <div class="chat-header">CONVERSATION</div>
+                <div class="transcript-container" id="transcriptContainer">
+                    <div class="message assistant-msg welcome-msg">
+                        <div class="msg-bubble">
+                            Hi, I'm April! How can I help you today? You can talk to me directly, drop files (like images/PDFs), or ask me to control tasks on your computer.
+                        </div>
+                    </div>
+                </div>
+                <div class="input-container">
+                    <input type="text" id="manualInput" placeholder="Type a message or command..." />
+                    <button class="send-btn" id="btnSend">
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                            <path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Side: Settings, Memory, Logs tabs -->
+            <div class="sidebar-section">
+                <div class="sidebar-tabs">
+                    <button class="tab-btn active" data-tab="tabSettings">Settings</button>
+                    <button class="tab-btn" data-tab="tabMemory">Memory</button>
+                    <button class="tab-btn" data-tab="tabSystem">System</button>
+                    <button class="tab-btn" data-tab="tabLogs">Logs</button>
+                </div>
+
+                <div class="tab-content-container">
+                    <!-- Tab: Settings -->
+                    <div class="tab-content active" id="tabSettings">
+                        <form id="settingsForm">
+                            <div class="form-group">
+                                <label for="sttEngine">Speech Recognition</label>
+                                <select id="sttEngine">
+                                    <option value="vosk">Vosk (Fully Local & Offline)</option>
+                                    <option value="none">None (Text-Only)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="ollamaModel">Ollama Model</label>
+                                <select id="ollamaModel">
+                                    <option value="llama3">llama3</option>
+                                </select>
+                                <div class="form-note">Pull new models in your terminal using 'ollama pull &lt;name&gt;'</div>
+                            </div>
+                            <div class="form-group">
+                                <label for="ttsVoice">Text-to-Speech Voice</label>
+                                <select id="ttsVoice">
+                                    <option value="default">Default System Voice</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="ttsRate">Speech Speed (<span id="ttsRateValue">180</span> WPM)</label>
+                                <input type="range" id="ttsRate" min="100" max="250" value="180" step="5" />
+                            </div>
+                            <div class="form-group">
+                                <label for="systemPrompt">System Prompt</label>
+                                <textarea id="systemPrompt" rows="4"></textarea>
+                            </div>
+                            <button type="submit" class="save-settings-btn">Apply Settings</button>
+                        </form>
+                    </div>
+
+                    <!-- Tab: Memory -->
+                    <div class="tab-content" id="tabMemory">
+                        <div class="memory-header-row">
+                            <span>Facts Memorized</span>
+                            <button class="clear-memories-btn" id="btnClearMemories">Clear All</button>
+                        </div>
+                        <div class="memory-list" id="memoryList">
+                            <div class="empty-state">No facts remembered yet. Share personal facts in conversation and I will automatically memorize them!</div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: System Stats -->
+                    <div class="tab-content" id="tabSystem">
+                        <div class="status-indicator-row">
+                            <div class="status-label">Ollama Connection</div>
+                            <div class="status-dot" id="ollamaStatusDot"></div>
+                            <div class="status-text" id="ollamaStatusText">Offline</div>
+                        </div>
+                        
+                        <div class="stat-gauge-group">
+                            <div class="stat-gauge-header">
+                                <span>CPU Usage</span>
+                                <span id="cpuUsageVal">0%</span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" id="cpuProgressBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-gauge-group">
+                            <div class="stat-gauge-header">
+                                <span>RAM Usage</span>
+                                <span id="ramUsageVal">0%</span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" id="ramProgressBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="models-list-group">
+                            <div class="models-list-header">Pulled Models</div>
+                            <div class="models-list-items" id="pulledModelsList">
+                                <div>No models found.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Logs -->
+                    <div class="tab-content" id="tabLogs">
+                        <div class="log-viewer" id="logViewer">
+                            <div class="log-line system-log">[System] Initializing logs...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Snake Game Modal -->
+    <div class="game-modal" id="gameModal">
+        <div class="game-content glass">
+            <div class="game-header">
+                <h3>Snake Arcade Game</h3>
+                <button class="close-game-btn" id="btnCloseGame">×</button>
+            </div>
+            <div class="game-score">Score: <span id="gameScoreVal">0</span></div>
+            <canvas id="gameCanvas" width="360" height="360"></canvas>
+            <div class="game-instructions">Use Arrow Keys or WASD to play. Eat the red apples!</div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>

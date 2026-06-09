@@ -1,0 +1,916 @@
+/* CSS Variables for harmonized, state-dependent colors */
+:root {
+    --bg-base: hsla(230, 25%, 8%, 0.7);
+    --bg-card: hsla(230, 25%, 15%, 0.45);
+    --border-glow: hsla(230, 25%, 30%, 0.25);
+    --text-primary: hsla(0, 0%, 100%, 0.95);
+    --text-secondary: hsla(230, 15%, 70%, 0.85);
+    
+    /* State-dependent Accent Colors */
+    --accent-idle: hsl(252, 85%, 65%);       /* Purple/Indigo */
+    --accent-listening: #10b981;             /* Neon Emerald Green */
+    --accent-thinking: #f43f5e;              /* Vivid Pink/Rose */
+    --accent-speaking: #f59e0b;              /* Bright Gold/Amber */
+    
+    --current-accent: var(--accent-idle);
+    --current-accent-glow: hsla(252, 85%, 65%, 0.4);
+    
+    --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-code: 'Space Grotesk', Courier, monospace;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+body {
+    background-color: transparent;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+}
+
+/* Glassmorphism desktop container */
+.app-container {
+    width: 90vw;
+    height: 85vh;
+    max-width: 1050px;
+    max-height: 700px;
+    background: var(--bg-base);
+    border: 1px solid var(--border-glow);
+    border-radius: 20px;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.6), 
+                0 0 40px var(--current-accent-glow);
+    backdrop-filter: blur(30px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: box-shadow 0.6s ease, border-color 0.6s ease;
+}
+
+/* Frameless Title Bar (Drag & Drop support) */
+.title-bar {
+    height: 45px;
+    background: rgba(0, 0, 0, 0.25);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    cursor: move;
+    -webkit-app-region: drag; /* Makes the title bar draggable in webviews */
+}
+
+.app-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 1.15rem;
+    letter-spacing: 2px;
+    color: var(--text-primary);
+    font-family: var(--font-code);
+}
+
+.logo-dot {
+    width: 10px;
+    height: 10px;
+    background: var(--current-accent);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--current-accent);
+    transition: background 0.6s ease, box-shadow 0.6s ease;
+}
+
+.window-controls {
+    display: flex;
+    gap: 10px;
+    -webkit-app-region: no-drag; /* Exclude buttons from drag area */
+}
+
+.win-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, color 0.2s;
+}
+
+.win-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+}
+
+#btnClose:hover {
+    background: #ef4444;
+    color: white;
+}
+
+/* Main Layout Grid */
+.main-layout {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+}
+
+/* Panel 1: Left Orb Panel */
+.orb-section {
+    width: 280px;
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 25px;
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.orb-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Glowing Crystal Orb styling */
+.orb-outer {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.15), transparent 60%);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: inset 0 0 25px rgba(255, 255, 255, 0.1), 
+                0 0 35px var(--current-accent-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.6s ease;
+}
+
+.orb-outer:hover {
+    transform: scale(1.05);
+}
+
+.orb-inner {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, var(--current-accent), transparent 75%);
+    filter: blur(2px);
+    transition: background 0.6s ease, filter 0.6s ease;
+}
+
+/* Orb Animations depending on states */
+/* State: Idle (Breathing) */
+.app-container[data-state="idle"] .orb-outer {
+    animation: breathing 4s ease-in-out infinite;
+}
+
+/* State: Listening (Reacting / Dynamic pulse) */
+.app-container[data-state="listening"] .orb-outer {
+    animation: listeningPulse 1.2s ease-in-out infinite alternate;
+    border-color: rgba(16, 185, 129, 0.4);
+}
+.app-container[data-state="listening"] .orb-inner {
+    filter: blur(6px);
+}
+
+/* State: Thinking (Spinning Gradient) */
+.app-container[data-state="thinking"] .orb-outer {
+    animation: thinkingSpin 2s linear infinite;
+    border-color: rgba(244, 63, 94, 0.4);
+}
+
+/* State: Speaking (Horizontal waves) */
+.app-container[data-state="speaking"] .orb-outer {
+    animation: speakingWave 0.8s ease-in-out infinite alternate;
+}
+.app-container[data-state="speaking"] .orb-inner {
+    filter: blur(4px);
+}
+
+@keyframes breathing {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 25px var(--current-accent-glow), inset 0 0 20px rgba(255,255,255,0.05); }
+    50% { transform: scale(1.04); box-shadow: 0 0 45px var(--current-accent-glow), inset 0 0 20px rgba(255,255,255,0.1); }
+}
+
+@keyframes listeningPulse {
+    0% { transform: scale(1.02); box-shadow: 0 0 30px var(--current-accent-glow); }
+    100% { transform: scale(1.14); box-shadow: 0 0 55px rgba(16, 185, 129, 0.75); }
+}
+
+@keyframes thinkingSpin {
+    0% { transform: rotate(0deg) scale(1.03); box-shadow: 0 0 35px var(--current-accent-glow); }
+    50% { transform: rotate(180deg) scale(0.97); box-shadow: 0 0 45px rgba(244, 63, 94, 0.7); }
+    100% { transform: rotate(360deg) scale(1.03); box-shadow: 0 0 35px var(--current-accent-glow); }
+}
+
+@keyframes speakingWave {
+    0% { transform: scale(1) skewX(0deg); box-shadow: 0 0 30px var(--current-accent-glow); }
+    100% { transform: scale(1.07) skewX(3deg); box-shadow: 0 0 50px rgba(245, 158, 11, 0.7); }
+}
+
+.state-label {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-top: 15px;
+    letter-spacing: 1px;
+    font-family: var(--font-code);
+    text-transform: uppercase;
+}
+
+.orb-instruction {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    text-align: center;
+    margin-top: 5px;
+    opacity: 0.8;
+}
+
+.control-actions {
+    display: flex;
+    gap: 15px;
+    margin-top: 25px;
+}
+
+.control-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    transition: transform 0.2s, background 0.2s, border-color 0.2s;
+}
+
+.control-btn:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.15);
+    border-color: var(--current-accent);
+}
+
+.mic-btn:hover {
+    color: var(--accent-listening);
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+}
+
+.stop-btn:hover {
+    color: #f43f5e;
+    box-shadow: 0 0 15px rgba(244, 63, 94, 0.3);
+}
+
+/* Dropped file context box */
+.file-status-box {
+    margin-top: 20px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px dashed rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    padding: 10px;
+    display: none; /* Shown dynamically when a file is loaded */
+    align-items: center;
+    gap: 10px;
+    position: relative;
+    animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+    from { transform: translateY(10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.file-status-box.active {
+    display: flex;
+}
+
+.file-icon {
+    font-size: 1.5rem;
+}
+
+.file-details {
+    flex: 1;
+    overflow: hidden;
+}
+
+.file-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+
+.file-type {
+    font-size: 0.65rem;
+    color: var(--text-secondary);
+}
+
+.clear-file-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.clear-file-btn:hover {
+    color: #ef4444;
+}
+
+/* Panel 2: Chat Transcript Panel */
+.chat-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 25px;
+    overflow: hidden;
+}
+
+.chat-header {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 2px;
+    margin-bottom: 15px;
+    font-family: var(--font-code);
+}
+
+.transcript-container {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    padding-right: 10px;
+    scroll-behavior: smooth;
+}
+
+.transcript-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.transcript-container::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.transcript-container::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+
+.transcript-container::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.message {
+    display: flex;
+    width: 100%;
+    animation: messageFadeIn 0.3s ease forwards;
+}
+
+@keyframes messageFadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.msg-bubble {
+    max-width: 80%;
+    padding: 12px 18px;
+    border-radius: 16px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+/* User Message styling */
+.user-msg {
+    justify-content: flex-end;
+}
+
+.user-msg .msg-bubble {
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: white;
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 4px 15px rgba(79, 70, 229, 0.25);
+}
+
+/* Assistant Message styling */
+.assistant-msg {
+    justify-content: flex-start;
+}
+
+.assistant-msg .msg-bubble {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+    border-bottom-left-radius: 4px;
+}
+
+.welcome-msg .msg-bubble {
+    border-color: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.07);
+}
+
+/* Live partial transcription styling */
+.partial-msg {
+    opacity: 0.65;
+}
+
+.partial-msg .msg-bubble {
+    background: transparent;
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    font-style: italic;
+}
+
+.input-container {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 5px 5px 5px 15px;
+    align-items: center;
+}
+
+.input-container input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    outline: none;
+}
+
+.input-container input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.6;
+}
+
+.send-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    border: none;
+    background: var(--current-accent);
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s, transform 0.1s;
+}
+
+.send-btn:hover {
+    transform: scale(1.05);
+}
+
+/* Panel 3: Right Sidebar */
+.sidebar-section {
+    width: 340px;
+    border-left: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.sidebar-tabs {
+    display: flex;
+    background: rgba(0, 0, 0, 0.15);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.tab-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 15px 0;
+    cursor: pointer;
+    transition: color 0.2s, background 0.2s;
+    font-family: var(--font-code);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.tab-btn.active {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow: inset 0 -2px 0 var(--current-accent);
+}
+
+.tab-content-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.tab-content {
+    display: none;
+    flex-direction: column;
+    gap: 15px;
+    height: 100%;
+}
+
+.tab-content.active {
+    display: flex;
+}
+
+/* Settings Tab Styling */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.form-group select, 
+.form-group textarea,
+.form-group input[type="text"] {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    color: var(--text-primary);
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.form-group select:focus, 
+.form-group textarea:focus {
+    border-color: var(--current-accent);
+}
+
+.form-note {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    opacity: 0.75;
+}
+
+.save-settings-btn {
+    background: var(--current-accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: transform 0.2s, background 0.3s;
+    margin-top: 10px;
+}
+
+.save-settings-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px var(--current-accent-glow);
+}
+
+/* Memory Tab Styling */
+.memory-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+}
+
+.clear-memories-btn {
+    background: transparent;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #ef4444;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.clear-memories-btn:hover {
+    background: #ef4444;
+    color: white;
+}
+
+.memory-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.memory-item {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    animation: slideUp 0.25s ease;
+}
+
+.memory-text {
+    flex: 1;
+    line-height: 1.4;
+}
+
+.del-mem-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 1rem;
+}
+
+.del-mem-btn:hover {
+    color: #ef4444;
+}
+
+.empty-state {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    text-align: center;
+    padding: 30px 10px;
+    opacity: 0.6;
+    line-height: 1.5;
+}
+
+/* System Tab Styling */
+.status-indicator-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.9rem;
+}
+
+.status-label {
+    flex: 1;
+    color: var(--text-primary);
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ef4444; /* red by default */
+}
+
+.status-dot.active {
+    background: #10b981;
+    box-shadow: 0 0 8px #10b981;
+}
+
+.status-text {
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.stat-gauge-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.stat-gauge-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.progress-bar-container {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--current-accent), #818cf8);
+    border-radius: 4px;
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.models-list-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.models-list-header {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-family: var(--font-code);
+}
+
+.models-list-items {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 10px;
+    max-height: 180px;
+    overflow-y: auto;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.model-tag {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 6px 10px;
+    border-radius: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.model-tag.active {
+    border-color: var(--current-accent);
+    background: rgba(79, 70, 229, 0.15);
+    color: var(--text-primary);
+}
+
+.model-active-badge {
+    font-size: 0.65rem;
+    font-weight: 800;
+    color: var(--current-accent);
+    font-family: var(--font-code);
+    text-transform: uppercase;
+}
+
+/* Logs Tab Styling */
+.log-viewer {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    padding: 12px;
+    flex: 1;
+    overflow-y: auto;
+    font-family: monospace;
+    font-size: 0.75rem;
+    color: #38bdf8;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 300px;
+}
+
+.log-line {
+    word-break: break-all;
+    line-height: 1.4;
+}
+
+.system-log {
+    color: #94a3b8;
+}
+
+.action-log {
+    color: #f59e0b;
+}
+
+.error-log {
+    color: #f43f5e;
+}
+
+.camera-btn:hover {
+    color: #3b82f6;
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+}
+
+/* Game Modal Styles */
+.game-modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(15px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    animation: gameFadeIn 0.3s ease;
+}
+
+.game-modal.active {
+    display: flex;
+}
+
+.game-content {
+    background: var(--bg-base);
+    border: 1px solid var(--border-glow);
+    border-radius: 24px;
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.6), 0 0 40px rgba(99, 102, 241, 0.3);
+    border-color: rgba(99, 102, 241, 0.4);
+}
+
+.game-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--text-primary);
+    font-family: var(--font-code);
+}
+
+.game-header h3 {
+    font-size: 1.3rem;
+    letter-spacing: 1px;
+}
+
+.close-game-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 2.2rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.close-game-btn:hover {
+    color: #ef4444;
+}
+
+.game-score {
+    font-size: 1.3rem;
+    color: #6366f1;
+    font-weight: 800;
+    font-family: var(--font-code);
+}
+
+#gameCanvas {
+    background: rgba(0, 0, 0, 0.65);
+    border: 2px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+}
+
+.game-instructions {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-family: var(--font-code);
+}
+
+@keyframes gameFadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}

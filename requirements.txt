@@ -1,0 +1,10 @@
+fastapi==0.110.0
+uvicorn==0.28.0
+sounddevice==0.4.6
+numpy==1.26.4
+vosk==0.3.45
+pyttsx3==2.90
+requests==2.31.0
+pypdf==4.1.0
+pywebview==5.0.5
+websockets==12.0
