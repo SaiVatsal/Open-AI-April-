@@ -27,6 +27,7 @@ const tabButtons = document.querySelectorAll(".tab-btn");
 const tabContents = document.querySelectorAll(".tab-content");
 const settingsForm = document.getElementById("settingsForm");
 const sttEngine = document.getElementById("sttEngine");
+const ttsEngine = document.getElementById("ttsEngine");
 const ollamaModel = document.getElementById("ollamaModel");
 const ttsVoice = document.getElementById("ttsVoice");
 const ttsRate = document.getElementById("ttsRate");
@@ -72,6 +73,14 @@ document.getElementById("btnMinimize").addEventListener("click", () => {
         window.pywebview.api.minimize();
     } else {
         addLog("system", "Minimize window requested (Not running inside PyWebView).");
+    }
+});
+
+document.getElementById("btnMaximize").addEventListener("click", () => {
+    if (window.pywebview) {
+        window.pywebview.api.maximize();
+    } else {
+        addLog("system", "Maximize window requested (Not running inside PyWebView).");
     }
 });
 
@@ -165,7 +174,7 @@ function handleServerMessage(msg) {
                     finalClean = "*(Command Executed)*";
                 }
                 
-                currentAssistantMsgBubble.querySelector(".msg-bubble").textContent = finalClean;
+                currentAssistantMsgBubble.querySelector(".msg-bubble").textContent = "april@assistant:~$ " + finalClean;
                 currentAssistantMsgBubble = null;
                 scrollToBottom();
             }
@@ -250,6 +259,14 @@ btnMic.addEventListener("click", toggleListening);
 
 btnStop.addEventListener("click", () => {
     send({ type: "stop_speaking" });
+});
+
+const btnSettingsToggle = document.getElementById("btnSettingsToggle");
+const sidebarSection = document.querySelector(".sidebar-section");
+
+btnSettingsToggle.addEventListener("click", () => {
+    sidebarSection.classList.toggle("active");
+    btnSettingsToggle.classList.toggle("active");
 });
 
 function toggleListening() {
@@ -348,7 +365,17 @@ function addMessage(sender, text) {
     
     const bubbleDiv = document.createElement("div");
     bubbleDiv.className = "msg-bubble";
-    bubbleDiv.textContent = text;
+    
+    let prefix = "";
+    if (sender === "user") {
+        prefix = "user@april:~$ ";
+    } else if (sender === "assistant") {
+        prefix = "april@assistant:~$ ";
+    } else if (sender === "partial") {
+        prefix = "user@april:~$ [transcribing] ";
+    }
+    
+    bubbleDiv.textContent = prefix + text;
     
     msgDiv.appendChild(bubbleDiv);
     transcriptContainer.appendChild(msgDiv);
@@ -380,6 +407,7 @@ settingsForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const settings = {
         stt_engine: sttEngine.value,
+        tts_engine: ttsEngine.value,
         ollama_model: ollamaModel.value,
         tts_voice: ttsVoice.value,
         tts_rate: parseInt(ttsRate.value),
@@ -389,8 +417,22 @@ settingsForm.addEventListener("submit", (e) => {
     addLog("system", "Saved configurations applied.");
 });
 
+// Auto-save and refresh voices dropdown when TTS engine changes
+ttsEngine.addEventListener("change", () => {
+    const settings = {
+        stt_engine: sttEngine.value,
+        tts_engine: ttsEngine.value,
+        ollama_model: ollamaModel.value,
+        tts_voice: "default", // reset to default to get safe initial voice for engine
+        tts_rate: parseInt(ttsRate.value),
+        system_prompt: systemPrompt.value
+    };
+    send({ type: "save_settings", settings: settings });
+});
+
 function populateSettings(settings, voices) {
     sttEngine.value = settings.stt_engine;
+    ttsEngine.value = settings.tts_engine || "pyttsx3";
     systemPrompt.value = settings.system_prompt;
     ttsRate.value = settings.tts_rate;
     ttsRateValue.textContent = settings.tts_rate;
@@ -402,15 +444,17 @@ function populateSettings(settings, voices) {
     // Populate voices dropdown
     // Clear and rebuild options
     ttsVoice.innerHTML = '<option value="default">Default System Voice</option>';
-    voices.forEach(voice => {
-        const option = document.createElement("option");
-        option.value = voice.id;
-        option.textContent = `${voice.name} (${voice.gender || "unknown"})`;
-        if (voice.id === settings.tts_voice) {
-            option.selected = true;
-        }
-        ttsVoice.appendChild(option);
-    });
+    if (voices) {
+        voices.forEach(voice => {
+            const option = document.createElement("option");
+            option.value = voice.id;
+            option.textContent = `${voice.name} (${voice.gender || "unknown"})`;
+            if (voice.id === settings.tts_voice) {
+                option.selected = true;
+            }
+            ttsVoice.appendChild(option);
+        });
+    }
 }
 
 // Memory Tab Logic

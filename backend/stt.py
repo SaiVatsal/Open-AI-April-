@@ -24,6 +24,7 @@ class SpeechToText:
         self.callback_on_transcript = None
         self.callback_on_final = None
         self.callback_on_status = None
+        self.muted = False
         
     def log(self, message):
         if self.callback_on_status:
@@ -68,11 +69,20 @@ class SpeechToText:
         self.recognizer = KaldiRecognizer(self.model, self.sample_rate)
         self.log("Vosk model loaded successfully.")
 
+    def reset(self):
+        if self.recognizer:
+            try:
+                self.recognizer.Reset()
+                self.log("Vosk recognizer reset.")
+            except Exception as e:
+                self.log(f"Failed to reset recognizer: {e}")
+
     def _audio_callback(self, indata, frames, time, status):
         """This is called for each audio block by sounddevice."""
         if status:
             self.log(f"Audio stream status warning: {status}")
-        self.audio_queue.put(bytes(indata))
+        if not self.muted:
+            self.audio_queue.put(bytes(indata))
 
     def start_listening(self, on_transcript, on_final, on_status=None):
         if self.running:

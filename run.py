@@ -23,7 +23,17 @@ def ensure_venv_and_dependencies():
     # Optimization flag check: Skip subprocess imports check if dependencies are already installed
     flag_file = os.path.join(base_dir, ".dependencies_installed")
     if os.path.exists(venv_dir) and os.path.exists(flag_file):
-        return python_exe
+        # Double check if edge_tts can be imported, otherwise clear flag to reinstall
+        try:
+            res = subprocess.run([python_exe, "-c", "import edge_tts"], capture_output=True)
+            if res.returncode == 0:
+                return python_exe
+        except:
+            pass
+        try:
+            os.remove(flag_file)
+        except:
+            pass
 
     # Check if virtual environment exists
     if not os.path.exists(venv_dir):
@@ -38,7 +48,7 @@ def ensure_venv_and_dependencies():
     need_install = False
     try:
         # Try importing dependencies from venv python
-        res = subprocess.run([python_exe, "-c", "import fastapi, uvicorn, sounddevice, numpy, vosk, pyttsx3, requests, pypdf, pywebview, psutil, cv2"], capture_output=True)
+        res = subprocess.run([python_exe, "-c", "import fastapi, uvicorn, sounddevice, numpy, vosk, pyttsx3, requests, pypdf, pywebview, psutil, cv2, edge_tts"], capture_output=True)
         if res.returncode != 0:
             need_install = True
     except (FileNotFoundError, ImportError):
@@ -149,7 +159,7 @@ def open_fallback_browser():
 
 if __name__ == "__main__":
     log("=== Starting Open April Setup & Launch ===")
-    
+        
     # 1. Setup virtual environment and check requirements
     python_exe = ensure_venv_and_dependencies()
     
@@ -194,9 +204,19 @@ if __name__ == "__main__":
 import sys
 
 class Api:
+    def __init__(self):
+        self.is_maximized = False
     def minimize(self):
         if webview.windows:
             webview.windows[0].minimize()
+    def maximize(self):
+        if webview.windows:
+            if self.is_maximized:
+                webview.windows[0].restore()
+                self.is_maximized = False
+            else:
+                webview.windows[0].maximize()
+                self.is_maximized = True
     def close(self):
         if webview.windows:
             webview.windows[0].destroy()

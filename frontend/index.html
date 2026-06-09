@@ -20,35 +20,49 @@
             </div>
             <div class="window-controls">
                 <button class="win-btn" id="btnMinimize" title="Minimize">—</button>
+                <button class="win-btn" id="btnMaximize" title="Maximize">▢</button>
                 <button class="win-btn" id="btnClose" title="Close">×</button>
             </div>
         </div>
 
         <div class="main-layout">
-            <!-- Left Side: Interactive Orb & Voice controls -->
-            <div class="orb-section">
-                <div class="orb-container">
-                    <div class="orb-outer" id="orbOuter">
-                        <div class="orb-inner" id="orbInner"></div>
+            <!-- Left Side: Terminal-style scripting console -->
+            <div class="console-section">
+                <div class="console-header">SYSTEM SCRIPTING CONSOLE</div>
+                <div class="transcript-container" id="transcriptContainer">
+                    <div class="message assistant-msg welcome-msg">
+                        <div class="msg-bubble">
+                            user@april:~$ boot_assistant --interactive
+                            [System] Launching April offline AI...
+                            [System] Default neural voice set to Gemini Nova.
+                            [System] Listening on default audio inputs.
+                            Hi, I'm April! How can I help you today, Boss? You can speak, drop files, or ask me to control your computer.
+                        </div>
                     </div>
                 </div>
-                <div class="state-label" id="stateLabel">Idle</div>
-                <div class="orb-instruction">Click the Orb to talk, or drop files here</div>
+            </div>
+
+            <!-- Middle: Main Dashboard (Core visualizer and voice/settings button) -->
+            <div class="dashboard-section">
+                <div class="orb-container">
+                    <div class="orb-outer" id="orbOuter">
+                        <img src="logo.png" alt="April Logo" class="orb-logo" id="orbLogo">
+                        <div class="orb-inner" id="orbInner" style="display: none;"></div>
+                    </div>
+                </div>
                 
-                <div class="control-actions">
+                <div class="state-label" id="stateLabel">Idle</div>
+                <div class="orb-instruction">Press space, click the core, or type a command below</div>
+                
+                <div class="center-controls">
                     <button class="control-btn mic-btn" id="btnMic" title="Toggle Listening">
                         <svg viewBox="0 0 24 24" width="24" height="24">
                             <path fill="currentColor" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/>
                         </svg>
                     </button>
-                    <button class="control-btn camera-btn" id="btnCamera" title="Take Webcam Photo">
+                    <button class="control-btn settings-btn" id="btnSettingsToggle" title="Toggle Settings Panel">
                         <svg viewBox="0 0 24 24" width="24" height="24">
-                            <path fill="currentColor" d="M4 4h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/>
-                        </svg>
-                    </button>
-                    <button class="control-btn stop-btn" id="btnStop" title="Stop Assistant Speaking">
-                        <svg viewBox="0 0 24 24" width="24" height="24">
-                            <path fill="currentColor" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                            <path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
                         </svg>
                     </button>
                 </div>
@@ -62,20 +76,10 @@
                     </div>
                     <button class="clear-file-btn" id="btnClearFile" title="Remove File">×</button>
                 </div>
-            </div>
 
-            <!-- Middle: Transcript and Conversation logs -->
-            <div class="chat-section">
-                <div class="chat-header">CONVERSATION</div>
-                <div class="transcript-container" id="transcriptContainer">
-                    <div class="message assistant-msg welcome-msg">
-                        <div class="msg-bubble">
-                            Hi, I'm April! How can I help you today? You can talk to me directly, drop files (like images/PDFs), or ask me to control tasks on your computer.
-                        </div>
-                    </div>
-                </div>
+                <!-- Manual command input -->
                 <div class="input-container">
-                    <input type="text" id="manualInput" placeholder="Type a message or command..." />
+                    <input type="text" id="manualInput" placeholder="Enter a terminal command..." />
                     <button class="send-btn" id="btnSend">
                         <svg viewBox="0 0 24 24" width="18" height="18">
                             <path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
@@ -96,6 +100,22 @@
                 <div class="tab-content-container">
                     <!-- Tab: Settings -->
                     <div class="tab-content active" id="tabSettings">
+                        <!-- Quick Actions Device Panel (Camera & Pause Speak buttons relocated here) -->
+                        <div class="form-group action-controls-group">
+                            <label>Hardware Quick Controls</label>
+                            <div class="action-buttons-row">
+                                <button type="button" class="settings-action-btn" id="btnCamera" title="Take Webcam Photo">
+                                    <svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align: middle; margin-right: 6px;">
+                                        <path fill="currentColor" d="M4 4h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/>
+                                    </svg>Capture Webcam
+                                </button>
+                                <button type="button" class="settings-action-btn stop" id="btnStop" title="Stop Assistant Speaking">
+                                    <svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align: middle; margin-right: 6px;">
+                                        <path fill="currentColor" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                                    </svg>Stop Speaking
+                                </button>
+                            </div>
+                        </div>
                         <form id="settingsForm">
                             <div class="form-group">
                                 <label for="sttEngine">Speech Recognition</label>
@@ -110,6 +130,13 @@
                                     <option value="llama3">llama3</option>
                                 </select>
                                 <div class="form-note">Pull new models in your terminal using 'ollama pull &lt;name&gt;'</div>
+                            </div>
+                            <div class="form-group">
+                                <label for="ttsEngine">Text-to-Speech Engine</label>
+                                <select id="ttsEngine">
+                                    <option value="pyttsx3">Local System TTS (Offline)</option>
+                                    <option value="edge-tts">Premium Natural TTS (Online)</option>
+                                </select>
                             </div>
                             <div class="form-group">
                                 <label for="ttsVoice">Text-to-Speech Voice</label>

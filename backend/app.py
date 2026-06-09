@@ -18,6 +18,37 @@ from backend.file_reader import file_reader
 
 app = FastAPI(title="Open April Voice Assistant")
 
+def set_process_priorities():
+    try:
+        # Boost current Python process to High priority
+        p = psutil.Process(os.getpid())
+        if os.name == 'nt':
+            p.nice(psutil.HIGH_PRIORITY_CLASS)
+            print("[Priority] Python process priority set to HIGH.")
+        else:
+            p.nice(-10) # High priority on Unix/macOS
+            print("[Priority] Python process nice value set to -10.")
+    except Exception as e:
+        print(f"[Priority] Failed to set Python process priority: {e}")
+
+    try:
+        # Search for and boost Ollama processes to Above Normal priority
+        ollama_boosted = 0
+        for proc in psutil.process_iter(['name']):
+            try:
+                if 'ollama' in proc.info['name'].lower():
+                    if os.name == 'nt':
+                        proc.nice(psutil.ABOVE_NORMAL_PRIORITY_CLASS)
+                    else:
+                        proc.nice(-5)
+                    ollama_boosted += 1
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+        if ollama_boosted > 0:
+            print(f"[Priority] Boosted {ollama_boosted} Ollama process(es) to Above Normal.")
+    except Exception as e:
+        print(f"[Priority] Failed to boost Ollama process priority: {e}")
+
 # Enable CORS
 app.add_middleware(
     CORSMiddleware,
@@ -40,11 +71,25 @@ conversation_history = []
 dropped_file_context = None # Holds temporary dropped file text/image data
 
 def log_to_ui(message):
-    print(f"[App] {message}")
-    asyncio.run_coroutine_threadsafe(
-        broadcast({"type": "log", "message": message}), 
-        main_loop
-    )
+    msg_str = str(message)
+    try:
+        print(f"[App] {msg_str}")
+    except UnicodeEncodeError:
+        try:
+            safe_msg = msg_str.encode('ascii', errors='replace').decode('ascii')
+            print(f"[App] {safe_msg}")
+        except:
+            pass
+    except Exception:
+        pass
+
+    try:
+        asyncio.run_coroutine_threadsafe(
+            broadcast({"type": "log", "message": msg_str}), 
+            main_loop
+        )
+    except Exception:
+        pass
 
 def set_state(state):
     global current_state
@@ -69,8 +114,31 @@ async def broadcast(message):
 def on_tts_state_change(state, text):
     if state == "speaking":
         set_state("speaking")
+        stt.muted = True  # Mute STT audio queueing while speaking
+        # Flush any pending audio bytes in the queue to prevent self-recognition
+        while not stt.audio_queue.empty():
+            try:
+                stt.audio_queue.get_nowait()
+            except:
+                break
+        stt.reset()  # Reset KaldiRecognizer to throw away any pre-speech audio buffer
     elif state == "idle" and current_state == "speaking":
         set_state("idle")
+        
+        # Run delayed unmute in background thread to let hardware buffers and room echo clear
+        def delayed_unmute():
+            import time
+            time.sleep(0.3)
+            # Flush queue again to clear any tail-end audio captured
+            while not stt.audio_queue.empty():
+                try:
+                    stt.audio_queue.get_nowait()
+                except:
+                    break
+            stt.reset()  # Reset KaldiRecognizer to wipe out any post-speech echo
+            stt.muted = False  # Resume microphone listening
+            
+        threading.Thread(target=delayed_unmute, daemon=True).start()
 
 tts.set_state_callback(on_tts_state_change)
 
@@ -118,6 +186,27 @@ async def process_user_prompt(text):
         shortcut_response = "Opening the calculator."
         shortcut_action_type = "open_app"
         shortcut_params = {"name": "calculator"}
+        shortcut_handled = True
+    elif clean_text.startswith("monitor game") or clean_text.startswith("monitor my game") or clean_text == "check game status":
+        game_name = ""
+        words = clean_text.split()
+        if "my" in words:
+            idx = words.index("my")
+            if idx + 2 < len(words):
+                game_name = " ".join(words[idx+2:])
+        elif "game" in words:
+            idx = words.index("game")
+            if idx + 1 < len(words):
+                game_name = " ".join(words[idx+1:])
+                
+        shortcut_response = f"Checking status of game '{game_name}'..." if game_name else "Scanning running game processes..."
+        shortcut_action_type = "monitor_game"
+        shortcut_params = {"name": game_name}
+        shortcut_handled = True
+    elif clean_text.startswith("search image") or clean_text.startswith("find similar image") or clean_text.startswith("find this image") or clean_text.startswith("search this image") or clean_text.startswith("search particular image") or "search this particular image" in clean_text:
+        shortcut_response = "Searching your laptop folders for visually similar images..."
+        shortcut_action_type = "search_image"
+        shortcut_params = {}
         shortcut_handled = True
         
     if shortcut_handled:
@@ -182,6 +271,8 @@ async def process_user_prompt(text):
         "  - [ACTION: capture_camera] (Captures photo from webcam and attaches it)\n"
         "  - [ACTION: optimize_device] (Cleans temp files, checks health)\n"
         "  - [ACTION: play_game name=\"snake\"]\n"
+        "  - [ACTION: monitor_game name=\"<game name>\"] (Checks if game is running and measures stats to guess active/AFK status)\n"
+        "  - [ACTION: search_image path=\"<optional path>\"] (Searches user directories for visually similar images)\n"
         "Format the tag exactly. Place it at the very beginning or very end of your response so the backend can execute it, and do not say it out loud."
     )
 
@@ -318,6 +409,9 @@ async def handle_actions_and_memories(text):
 async def system_status_broadcast_loop():
     while True:
         try:
+            # Regularly enforce CPU priorities to catch new worker processes
+            set_process_priorities()
+            
             if active_connections:
                 # System health
                 cpu = psutil.cpu_percent()
@@ -541,6 +635,9 @@ app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
 async def startup_event():
     global main_loop
     main_loop = asyncio.get_running_loop()
+    
+    # Configure High priority for python and Above Normal for Ollama
+    set_process_priorities()
     
     # Start TTS background worker immediately to query voices
     tts.start_worker()

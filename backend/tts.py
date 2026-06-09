@@ -2,6 +2,9 @@ import threading
 import queue
 import time
 import re
+import os
+import sys
+import ctypes
 import pyttsx3
 from backend.config import config_manager
 
@@ -40,6 +43,15 @@ class TextToSpeech:
             self.worker_thread = None
 
     def get_voices(self):
+        engine_type = config_manager.get("tts_engine", "pyttsx3")
+        if engine_type == "edge-tts":
+            return [
+                {"id": "en-US-EmmaNeural", "name": "Gemini Nova (Natural - Female)", "gender": "Female", "languages": ["en"]},
+                {"id": "en-US-AnaNeural", "name": "April Natural (Ana - Female)", "gender": "Female", "languages": ["en"]},
+                {"id": "en-US-JennyNeural", "name": "April Natural (Jenny - Female)", "gender": "Female", "languages": ["en"]},
+                {"id": "en-US-GuyNeural", "name": "April Natural (Guy - Male)", "gender": "Male", "languages": ["en"]},
+                {"id": "en-US-BrianNeural", "name": "April Natural (Brian - Male)", "gender": "Male", "languages": ["en"]}
+            ]
         return self.voices
 
     def _speech_worker(self):
@@ -85,23 +97,64 @@ class TextToSpeech:
                 self.state_callback("speaking", item)
 
             try:
-                # Apply current settings from config
-                rate = config_manager.get("tts_rate", 180)
-                voice_id = config_manager.get("tts_voice", "default")
-                
-                self.engine.setProperty('rate', rate)
-                
-                if voice_id != "default":
-                    self.engine.setProperty('voice', voice_id)
-
+                engine_type = config_manager.get("tts_engine", "pyttsx3")
                 self.interrupted = False
                 
-                # We split text into small chunks and speak them
-                # if interrupted, we stop.
-                if not self.interrupted:
-                    self.log(f"Speaking: '{item}'")
-                    self.engine.say(item)
-                    self.engine.runAndWait()
+                if engine_type == "edge-tts":
+                    import tempfile
+                    import asyncio
+                    import subprocess
+                    
+                    voice_id = config_manager.get("tts_voice", "en-US-EmmaNeural")
+                    if voice_id == "default" or "HKEY" in voice_id or "\\" in voice_id:
+                        voice_id = "en-US-EmmaNeural"
+                        
+                    with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as temp_mp3:
+                        temp_path = temp_mp3.name
+                        
+                    async def save_speech():
+                        import edge_tts
+                        communicate = edge_tts.Communicate(item, voice_id)
+                        await communicate.save(temp_path)
+                        
+                    try:
+                        loop = asyncio.new_event_loop()
+                        asyncio.set_event_loop(loop)
+                        loop.run_until_complete(save_speech())
+                        loop.close()
+                        
+                        if not self.interrupted and os.path.exists(temp_path):
+                            self.log(f"Speaking (Edge-TTS: {voice_id}): '{item}'")
+                            if os.name == 'nt':
+                                ctypes.windll.winmm.mciSendStringW(f"open \"{temp_path}\" type mpegvideo alias tts_audio", None, 0, 0)
+                                ctypes.windll.winmm.mciSendStringW("play tts_audio wait", None, 0, 0)
+                                ctypes.windll.winmm.mciSendStringW("close tts_audio", None, 0, 0)
+                            elif sys.platform == "darwin":
+                                subprocess.run(["afplay", temp_path])
+                            else:
+                                subprocess.run(["mpg123", temp_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    except Exception as ex:
+                        self.log(f"Edge-TTS synthesis error: {ex}")
+                    finally:
+                        try:
+                            if os.path.exists(temp_path):
+                                os.remove(temp_path)
+                        except:
+                            pass
+                else:
+                    # Apply current settings from config for pyttsx3
+                    rate = config_manager.get("tts_rate", 180)
+                    voice_id = config_manager.get("tts_voice", "default")
+                    
+                    self.engine.setProperty('rate', rate)
+                    
+                    if voice_id != "default":
+                        self.engine.setProperty('voice', voice_id)
+
+                    if not self.interrupted:
+                        self.log(f"Speaking (Local): '{item}'")
+                        self.engine.say(item)
+                        self.engine.runAndWait()
             except Exception as e:
                 self.log(f"Speech error: {e}")
             finally:

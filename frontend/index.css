@@ -1,19 +1,19 @@
-/* CSS Variables for harmonized, state-dependent colors (Jarvis Holographic Theme) */
+/* CSS Variables for Acer Nitro / Nitrosense Red Tech Theme */
 :root {
-    --bg-base: hsla(220, 40%, 4%, 0.82);
-    --bg-card: hsla(220, 30%, 10%, 0.35);
-    --border-glow: hsla(185, 100%, 50%, 0.18);
-    --text-primary: hsla(185, 80%, 95%, 0.95);
-    --text-secondary: hsla(185, 30%, 75%, 0.85);
+    --bg-base: hsla(230, 20%, 5%, 0.88);
+    --bg-card: hsla(0, 0%, 8%, 0.45);
+    --border-glow: hsla(0, 100%, 50%, 0.16);
+    --text-primary: hsla(0, 0%, 96%, 0.95);
+    --text-secondary: hsla(0, 0%, 78%, 0.85);
     
-    /* State-dependent Accent Colors (Jarvis Theme) */
-    --accent-idle: hsl(185, 100%, 48%);       /* Holographic Cyan */
-    --accent-listening: hsl(145, 100%, 45%);  /* Holographic Green */
-    --accent-thinking: hsl(280, 100%, 60%);   /* Tech Purple/Magenta */
-    --accent-speaking: hsl(35, 100%, 50%);    /* Tech Amber */
+    /* State-dependent Acer Nitro Accent Colors */
+    --accent-idle: hsl(0, 100%, 50%);         /* Acer Nitro Core Red */
+    --accent-listening: hsl(350, 100%, 56%);  /* Intense Crimson Red */
+    --accent-thinking: hsl(18, 100%, 48%);    /* Tech Orange-Red */
+    --accent-speaking: hsl(0, 100%, 62%);    /* Electric Neon Red */
     
     --current-accent: var(--accent-idle);
-    --current-accent-glow: hsla(185, 100%, 50%, 0.25);
+    --current-accent-glow: hsla(0, 100%, 50%, 0.22);
     
     --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --font-code: 'Space Grotesk', Courier, monospace;
@@ -28,13 +28,13 @@
 }
 
 body {
-    background-color: #03050b;
+    background-color: #040508;
     background-image: 
-        radial-gradient(circle at center, transparent 30%, #010204 95%),
-        linear-gradient(rgba(0, 240, 255, 0.02) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 240, 255, 0.02) 1px, transparent 1px),
-        repeating-linear-gradient(0deg, rgba(0, 240, 255, 0.012), rgba(0, 240, 255, 0.012) 1px, transparent 1px, transparent 4px);
-    background-size: 100% 100%, 32px 32px, 32px 32px, 100% 4px;
+        radial-gradient(circle at center, rgba(239, 68, 68, 0.05) 0%, #010204 90%),
+        linear-gradient(rgba(239, 68, 68, 0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(239, 68, 68, 0.015) 1px, transparent 1px),
+        repeating-linear-gradient(0deg, rgba(239, 68, 68, 0.008), rgba(239, 68, 68, 0.008) 1px, transparent 1px, transparent 4px);
+    background-size: 100% 100%, 30px 30px, 30px 30px, 100% 4px;
     overflow: hidden;
     height: 100vh;
     display: flex;
@@ -132,16 +132,26 @@ body {
     overflow: hidden;
 }
 
-/* Panel 1: Left Orb Panel */
-.orb-section {
-    width: 280px;
+/* Panel 1: Left Scripting Console */
+.console-section {
+    width: 320px;
     border-right: 1px solid rgba(255, 255, 255, 0.05);
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 25px;
-    background: rgba(0, 0, 0, 0.1);
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+}
+
+.console-header {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--current-accent);
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+    font-family: var(--font-code);
+    text-shadow: 0 0 10px var(--current-accent-glow);
+    text-transform: uppercase;
 }
 
 .orb-container {
@@ -287,9 +297,9 @@ body {
     opacity: 0.8;
 }
 
-.control-actions {
+.center-controls {
     display: flex;
-    gap: 15px;
+    gap: 20px;
     margin-top: 25px;
 }
 
@@ -383,13 +393,16 @@ body {
     color: #ef4444;
 }
 
-/* Panel 2: Chat Transcript Panel */
-.chat-section {
+/* Panel 2: Central Interactive Dashboard */
+.dashboard-section {
     flex: 1;
     display: flex;
     flex-direction: column;
-    padding: 25px;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
     overflow: hidden;
+    position: relative;
 }
 
 .chat-header {
@@ -440,41 +453,42 @@ body {
 }
 
 .msg-bubble {
-    max-width: 80%;
-    padding: 12px 18px;
-    border-radius: 16px;
-    font-size: 0.95rem;
-    line-height: 1.5;
+    max-width: 100%;
+    padding: 0;
+    font-size: 0.82rem;
+    line-height: 1.6;
     word-break: break-word;
+    font-family: var(--font-code);
+    white-space: pre-wrap;
 }
 
-/* User Message styling */
+/* Monospace User Message (Term-style white) */
 .user-msg {
-    justify-content: flex-end;
+    justify-content: flex-start;
 }
 
 .user-msg .msg-bubble {
-    background: linear-gradient(135deg, #2563eb, #4f46e5);
-    color: white;
-    border-bottom-right-radius: 4px;
-    box-shadow: 0 4px 15px rgba(79, 70, 229, 0.25);
+    background: transparent !important;
+    color: #f1f5f9;
+    border: none !important;
+    box-shadow: none !important;
 }
 
-/* Assistant Message styling */
+/* Monospace Assistant Message (Term-style glowing red) */
 .assistant-msg {
     justify-content: flex-start;
 }
 
 .assistant-msg .msg-bubble {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
-    border-bottom-left-radius: 4px;
+    background: transparent !important;
+    border: none !important;
+    color: var(--current-accent);
+    text-shadow: 0 0 5px var(--current-accent-glow);
+    box-shadow: none !important;
 }
 
 .welcome-msg .msg-bubble {
-    border-color: rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-secondary);
 }
 
 /* Live partial transcription styling */
@@ -535,9 +549,13 @@ body {
 .sidebar-section {
     width: 340px;
     border-left: 1px solid rgba(255, 255, 255, 0.05);
-    display: flex;
+    display: none; /* Hidden by default */
     flex-direction: column;
     overflow: hidden;
+}
+
+.sidebar-section.active {
+    display: flex; /* Toggle settings dashboard visibility */
 }
 
 .sidebar-tabs {
@@ -611,6 +629,11 @@ body {
     font-size: 0.9rem;
     outline: none;
     transition: border-color 0.2s;
+}
+
+.form-group select option {
+    background-color: #0b0c15;
+    color: #f1f5f9;
 }
 
 .form-group select:focus, 
@@ -957,4 +980,116 @@ body {
 @keyframes gameFadeIn {
     from { opacity: 0; transform: scale(0.95); }
     to { opacity: 1; transform: scale(1); }
+}
+
+/* Settings Toggle Button Styling */
+.settings-btn.active {
+    color: var(--current-accent) !important;
+    border-color: var(--current-accent) !important;
+    box-shadow: 0 0 15px var(--current-accent-glow) !important;
+}
+
+.settings-btn svg {
+    transition: transform 0.6s ease;
+}
+
+.settings-btn:hover svg {
+    transform: rotate(45deg);
+}
+
+.settings-btn.active svg {
+    transform: rotate(180deg);
+}
+
+/* 3D 360-Degree Logo Rotation & Speech-reactive Animations */
+.orb-logo {
+    width: 90px;
+    height: 90px;
+    object-fit: contain;
+    z-index: 12;
+    filter: drop-shadow(0 0 15px rgba(239, 68, 68, 0.6));
+    transform-style: preserve-3d;
+    animation: rotateLogo3D 10s linear infinite;
+    backface-visibility: visible;
+}
+
+@keyframes rotateLogo3D {
+    0% {
+        transform: rotateY(0deg);
+    }
+    100% {
+        transform: rotateY(360deg);
+    }
+}
+
+/* Speak animation: Pulsates, scales, and bobs to mimic vocal waves */
+.app-container[data-state="speaking"] .orb-logo {
+    animation: speakingLogoAnimation 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes speakingLogoAnimation {
+    0% {
+        transform: rotateY(0deg) scale(0.95) translateY(0);
+        filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.5));
+    }
+    50% {
+        transform: rotateY(180deg) scale(1.1) translateY(-6px);
+        filter: drop-shadow(0 0 28px rgba(239, 68, 68, 0.9));
+    }
+    100% {
+        transform: rotateY(360deg) scale(0.95) translateY(3px);
+        filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.5));
+    }
+}
+
+/* Settings Page Quick Buttons Styling */
+.action-controls-group {
+    background: rgba(255, 255, 255, 0.02) !important;
+    border: 1px solid rgba(255, 0, 60, 0.1) !important;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 20px;
+}
+
+.action-controls-group label {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.action-buttons-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 5px;
+}
+
+.settings-action-btn {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    color: var(--text-primary);
+    padding: 10px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+    font-family: var(--font-code);
+}
+
+.settings-action-btn:hover {
+    background: rgba(255, 0, 60, 0.1);
+    border-color: var(--current-accent);
+}
+
+.settings-action-btn.stop:hover {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: #ef4444;
 }

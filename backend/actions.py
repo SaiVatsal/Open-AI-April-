@@ -532,6 +532,205 @@ class ActionExecutor:
         except Exception as e:
             return f"Optimization failed: {e}"
 
+    def action_monitor_game(self, params):
+        name = params.get("name", "").strip().lower()
+        if not name:
+            # Try to find common running game processes
+            common_games = ["valorant", "league of legends", "minecraft", "roblox", "gta", "cyberpunk", "csgo", "steam", "epicgames"]
+            found_games = []
+            for proc in psutil.process_iter(['name']):
+                try:
+                    proc_name = proc.info['name'].lower()
+                    for g in common_games:
+                        if g in proc_name and g not in found_games:
+                            found_games.append(proc.info['name'])
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    pass
+            if found_games:
+                return f"Monitoring: Found running game/launcher processes: {', '.join(found_games)}."
+            else:
+                return "No common game or gaming platform processes detected currently running."
+        
+        self.log(f"Monitoring game: {name}")
+        target_process = None
+        for proc in psutil.process_iter(['pid', 'name']):
+            try:
+                proc_name = proc.info['name'].lower()
+                if name in proc_name:
+                    target_process = proc
+                    break
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+                
+        if not target_process:
+            return f"Game or platform '{name}' is not currently running."
+            
+        try:
+            # Measure CPU load over a short interval (100ms)
+            cpu = target_process.cpu_percent(interval=0.1)
+            mem = round(target_process.memory_percent(), 2)
+            # Simple heuristic for AFK detection: if CPU load is negligible, it might be AFK (idle)
+            status = "Active" if cpu > 2.0 else "Idle/AFK"
+            return f"Game '{target_process.name()}' (PID: {target_process.pid}) is running. CPU Usage: {cpu}%, Memory Usage: {mem}%. The game appears to be {status}."
+        except Exception as e:
+            return f"Error monitoring game '{name}': {e}"
+
+    def action_search_image(self, params):
+        import cv2
+        import numpy as np
+        import json
+        from concurrent.futures import ThreadPoolExecutor
+        
+        img_path = params.get("path", "").strip()
+        if not img_path:
+            # Fallback to captured_image.png in workspace directory
+            workspace_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            captured_path = os.path.join(workspace_dir, "captured_image.png")
+            if os.path.exists(captured_path):
+                img_path = captured_path
+            else:
+                return "Please provide an image path or capture/drop an image to search."
+
+        self.log(f"Searching for visually similar images to: {img_path}")
+        
+        # Get query image hash
+        try:
+            query_img = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
+            if query_img is None:
+                return f"Could not read the source image: {img_path}"
+            query_resized = cv2.resize(query_img, (8, 8), interpolation=cv2.INTER_AREA)
+            query_mean = query_resized.mean()
+            query_hash_bool = query_resized > query_mean
+            
+            # Pack query hash into 16-char hex string
+            flat = query_hash_bool.flatten()
+            query_val = 0
+            for bit in flat:
+                query_val = (query_val << 1) | int(bit)
+            query_hash = f"{query_val:016x}"
+        except Exception as e:
+            return f"Failed to process source image: {e}"
+
+        # Load cache
+        cache_file = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "image_cache.json")
+        cache = {}
+        if os.path.exists(cache_file):
+            try:
+                with open(cache_file, "r") as f:
+                    cache = json.load(f)
+            except Exception as e:
+                self.log(f"Failed to load image cache: {e}")
+
+        search_dirs = [
+            os.path.join(os.path.expanduser("~"), "Desktop"),
+            os.path.join(os.path.expanduser("~"), "Pictures"),
+            os.path.join(os.path.expanduser("~"), "Downloads"),
+            os.path.join(os.path.expanduser("~"), "Documents")
+        ]
+        
+        extensions = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
+        
+        # Gather all files to check
+        files_to_check = []
+        for search_dir in search_dirs:
+            if not os.path.exists(search_dir):
+                continue
+            for root, dirs, files in os.walk(search_dir):
+                # Max depth of 3
+                if root.count(os.sep) - search_dir.count(os.sep) > 3:
+                    continue
+                for file in files:
+                    if file.lower().endswith(extensions):
+                        full_path = os.path.join(root, file)
+                        if os.path.abspath(full_path) == os.path.abspath(img_path):
+                            continue
+                        files_to_check.append(full_path)
+
+        # Filter paths that need hashing
+        to_hash = []
+        results_hashes = {}
+        
+        for path in files_to_check:
+            try:
+                mtime = os.path.getmtime(path)
+                size = os.path.getsize(path)
+                # Skip very large files to keep it fast
+                if size > 25 * 1024 * 1024:
+                    continue
+                
+                path_abs = os.path.abspath(path)
+                # If cached and mtime matches, use cached hash
+                if path_abs in cache and cache[path_abs][0] == mtime:
+                    results_hashes[path] = cache[path_abs][1]
+                else:
+                    to_hash.append((path, mtime))
+            except:
+                pass
+
+        # Hash files in parallel
+        def compute_single_hash(item):
+            path, mtime = item
+            try:
+                img = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+                if img is None:
+                    return path, None, mtime
+                img_resized = cv2.resize(img, (8, 8), interpolation=cv2.INTER_AREA)
+                img_mean = img_resized.mean()
+                img_hash_bool = img_resized > img_mean
+                
+                flat = img_hash_bool.flatten()
+                val = 0
+                for bit in flat:
+                    val = (val << 1) | int(bit)
+                h_str = f"{val:016x}"
+                return path, h_str, mtime
+            except:
+                return path, None, mtime
+
+        if to_hash:
+            self.log(f"Hashing {len(to_hash)} new/modified images in parallel...")
+            with ThreadPoolExecutor(max_workers=12) as executor:
+                thread_results = list(executor.map(compute_single_hash, to_hash))
+                
+            # Update cache and results
+            cache_updated = False
+            for path, h_str, mtime in thread_results:
+                if h_str:
+                    path_abs = os.path.abspath(path)
+                    cache[path_abs] = [mtime, h_str]
+                    results_hashes[path] = h_str
+                    cache_updated = True
+                    
+            if cache_updated:
+                try:
+                    with open(cache_file, "w") as f:
+                        json.dump(cache, f)
+                except Exception as e:
+                    self.log(f"Failed to save image cache: {e}")
+
+        # Compute Hamming distances
+        matches = []
+        q_int = int(query_hash, 16)
+        
+        for path, h_str in results_hashes.items():
+            try:
+                h_int = int(h_str, 16)
+                xor = q_int ^ h_int
+                diff = bin(xor).count('1')
+                if diff <= 6: # 90% or greater similarity
+                    matches.append((path, diff))
+            except:
+                pass
+                
+           
+        matches.sort(key=lambda x: x[1])
+        
+        if matches:
+            res_list = [f"- {os.path.basename(path)} in {os.path.dirname(path)} ({round((64-diff)*100/64, 1)}% similar)" for path, diff in matches[:5]]
+            return f"Found {len(matches)} visually matching image(s) on your laptop:\n" + "\n".join(res_list)
+        else:
+            return "No visually similar images found in your Desktop, Pictures, Downloads, or Documents folders."
+
     def action_play_game(self, params):
         name = params.get("name", "snake").lower()
         return f"Game '{name}' launched in UI overlay modal."

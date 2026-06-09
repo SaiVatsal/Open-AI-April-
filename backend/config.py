@@ -6,7 +6,8 @@ CONFIG_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "config.j
 DEFAULT_CONFIG = {
     "stt_engine": "vosk",
     "ollama_model": "llama3",
-    "tts_voice": "default",
+    "tts_engine": "edge-tts",
+    "tts_voice": "en-US-EmmaNeural",
     "tts_rate": 180,
     "language": "en-us",
     "memory_enabled": True,
@@ -30,6 +31,13 @@ class ConfigManager:
                 with open(CONFIG_FILE, "r") as f:
                     data = json.load(f)
                     self.config.update(data)
+                
+                # Migrate old HKEY registry tts_voice when tts_engine is edge-tts
+                if self.config.get("tts_engine") == "edge-tts":
+                    voice = str(self.config.get("tts_voice", ""))
+                    if "HKEY" in voice or "\\" in voice or voice == "default":
+                        self.config["tts_voice"] = "en-US-EmmaNeural"
+                        self.save()
             except Exception as e:
                 print(f"Error loading config: {e}")
 
