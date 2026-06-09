@@ -119,3 +119,4 @@ Running a model that exceeds your GPU's VRAM (e.g., running a 9.6GB model on a 6
 
 - **Takeaway**: For a 6GB VRAM GPU, models between **1.5B and 7B** (like `gemma2:2b`, `llama3.2:3b`, or `qwen2.5:7b`) hit the absolute sweet spot, running fully in VRAM with high-speed generation.
   \*Created by Sai Vatsal
+# Open-AI-April-
