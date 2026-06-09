@@ -1,19 +1,19 @@
-/* CSS Variables for harmonized, state-dependent colors */
+/* CSS Variables for harmonized, state-dependent colors (Jarvis Holographic Theme) */
 :root {
-    --bg-base: hsla(230, 25%, 8%, 0.7);
-    --bg-card: hsla(230, 25%, 15%, 0.45);
-    --border-glow: hsla(230, 25%, 30%, 0.25);
-    --text-primary: hsla(0, 0%, 100%, 0.95);
-    --text-secondary: hsla(230, 15%, 70%, 0.85);
+    --bg-base: hsla(220, 40%, 4%, 0.82);
+    --bg-card: hsla(220, 30%, 10%, 0.35);
+    --border-glow: hsla(185, 100%, 50%, 0.18);
+    --text-primary: hsla(185, 80%, 95%, 0.95);
+    --text-secondary: hsla(185, 30%, 75%, 0.85);
     
-    /* State-dependent Accent Colors */
-    --accent-idle: hsl(252, 85%, 65%);       /* Purple/Indigo */
-    --accent-listening: #10b981;             /* Neon Emerald Green */
-    --accent-thinking: #f43f5e;              /* Vivid Pink/Rose */
-    --accent-speaking: #f59e0b;              /* Bright Gold/Amber */
+    /* State-dependent Accent Colors (Jarvis Theme) */
+    --accent-idle: hsl(185, 100%, 48%);       /* Holographic Cyan */
+    --accent-listening: hsl(145, 100%, 45%);  /* Holographic Green */
+    --accent-thinking: hsl(280, 100%, 60%);   /* Tech Purple/Magenta */
+    --accent-speaking: hsl(35, 100%, 50%);    /* Tech Amber */
     
     --current-accent: var(--accent-idle);
-    --current-accent-glow: hsla(252, 85%, 65%, 0.4);
+    --current-accent-glow: hsla(185, 100%, 50%, 0.25);
     
     --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --font-code: 'Space Grotesk', Courier, monospace;
@@ -28,26 +28,32 @@
 }
 
 body {
-    background-color: transparent;
+    background-color: #03050b;
+    background-image: 
+        radial-gradient(circle at center, transparent 30%, #010204 95%),
+        linear-gradient(rgba(0, 240, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.02) 1px, transparent 1px),
+        repeating-linear-gradient(0deg, rgba(0, 240, 255, 0.012), rgba(0, 240, 255, 0.012) 1px, transparent 1px, transparent 4px);
+    background-size: 100% 100%, 32px 32px, 32px 32px, 100% 4px;
     overflow: hidden;
     height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 10px;
+    padding: 0;
 }
 
 /* Glassmorphism desktop container */
 .app-container {
-    width: 90vw;
-    height: 85vh;
-    max-width: 1050px;
-    max-height: 700px;
+    width: 100vw;
+    height: 100vh;
+    max-width: 100%;
+    max-height: 100%;
     background: var(--bg-base);
-    border: 1px solid var(--border-glow);
-    border-radius: 20px;
-    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.6), 
-                0 0 40px var(--current-accent-glow);
+    border: none;
+    border-radius: 0;
+    box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.5), 
+                0 0 25px var(--current-accent-glow);
     backdrop-filter: blur(30px);
     display: flex;
     flex-direction: column;
@@ -143,23 +149,61 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
+    position: relative;
 }
 
-/* Glowing Crystal Orb styling */
-.orb-outer {
-    width: 140px;
-    height: 140px;
+/* Concentric tech HUD ring 1 (outer) */
+.orb-container::before {
+    content: "";
+    position: absolute;
+    width: 210px;
+    height: 210px;
     border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.15), transparent 60%);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    box-shadow: inset 0 0 25px rgba(255, 255, 255, 0.1), 
+    border: 1px dashed var(--current-accent);
+    opacity: 0.22;
+    animation: rotateCW 12s linear infinite;
+    transition: border-color 0.6s ease, opacity 0.6s ease;
+}
+
+/* Concentric tech HUD ring 2 (inner) */
+.orb-container::after {
+    content: "";
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    border: 1px dotted var(--current-accent);
+    opacity: 0.35;
+    animation: rotateCCW 8s linear infinite;
+    transition: border-color 0.6s ease, opacity 0.6s ease;
+}
+
+@keyframes rotateCW {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes rotateCCW {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+}
+
+/* Glowing Crystal Orb styling (Arc Reactor core) */
+.orb-outer {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.05), transparent 70%);
+    border: 2px solid var(--current-accent);
+    box-shadow: inset 0 0 25px var(--current-accent-glow), 
                 0 0 35px var(--current-accent-glow);
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
     cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.6s ease;
+    z-index: 10;
+    transition: transform 0.2s, box-shadow 0.6s ease, border-color 0.6s ease;
 }
 
 .orb-outer:hover {
@@ -167,12 +211,12 @@ body {
 }
 
 .orb-inner {
-    width: 90px;
-    height: 90px;
+    width: 80px;
+    height: 80px;
     border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, var(--current-accent), transparent 75%);
+    background: radial-gradient(circle at center, var(--current-accent), transparent 70%);
     filter: blur(2px);
-    transition: background 0.6s ease, filter 0.6s ease;
+    transition: background 0.6s ease, filter 0.6s ease; 
 }
 
 /* Orb Animations depending on states */

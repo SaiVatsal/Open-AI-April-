@@ -12,6 +12,19 @@ def ensure_venv_and_dependencies():
     base_dir = os.path.dirname(os.path.abspath(__file__))
     venv_dir = os.path.join(base_dir, ".venv")
     
+    # Determine python path inside venv
+    if sys.platform == "win32":
+        python_exe = os.path.join(venv_dir, "Scripts", "python.exe")
+        pip_exe = os.path.join(venv_dir, "Scripts", "pip.exe")
+    else:
+        python_exe = os.path.join(venv_dir, "bin", "python")
+        pip_exe = os.path.join(venv_dir, "bin", "pip")
+
+    # Optimization flag check: Skip subprocess imports check if dependencies are already installed
+    flag_file = os.path.join(base_dir, ".dependencies_installed")
+    if os.path.exists(venv_dir) and os.path.exists(flag_file):
+        return python_exe
+
     # Check if virtual environment exists
     if not os.path.exists(venv_dir):
         log("Virtual environment not found. Creating one...")
@@ -21,26 +34,29 @@ def ensure_venv_and_dependencies():
             # Fallback to standard venv if uv is not available
             subprocess.run([sys.executable, "-m", "venv", ".venv"], cwd=base_dir, check=True)
             
-    # Determine python path inside venv
-    if sys.platform == "win32":
-        python_exe = os.path.join(venv_dir, "Scripts", "python.exe")
-        pip_exe = os.path.join(venv_dir, "Scripts", "pip.exe")
-    else:
-        python_exe = os.path.join(venv_dir, "bin", "python")
-        pip_exe = os.path.join(venv_dir, "bin", "pip")
-        
     # Check if key dependencies are installed, if not run install
+    need_install = False
     try:
         # Try importing dependencies from venv python
         res = subprocess.run([python_exe, "-c", "import fastapi, uvicorn, sounddevice, numpy, vosk, pyttsx3, requests, pypdf, pywebview, psutil, cv2"], capture_output=True)
         if res.returncode != 0:
-            raise ImportError
+            need_install = True
     except (FileNotFoundError, ImportError):
+        need_install = True
+
+    if need_install:
         log("Installing/Updating python dependencies in venv...")
         try:
             subprocess.run(["uv", "pip", "install", "-r", "requirements.txt"], cwd=base_dir, check=True)
         except Exception:
             subprocess.run([pip_exe, "install", "-r", "requirements.txt"], cwd=base_dir, check=True)
+        
+        # Write caching flag
+        try:
+            with open(flag_file, "w") as f:
+                f.write("done")
+        except Exception:
+            pass
             
     return python_exe
 
@@ -143,8 +159,24 @@ if __name__ == "__main__":
     # 3. Start uvicorn backend in background
     server_process = run_uvicorn_server(python_exe)
     
-    # Wait for server to boot up
-    time.sleep(2.0)
+    # Wait for server to boot up by polling port 8000
+    import socket
+    log("Waiting for FastAPI server to become active...")
+    server_ready = False
+    for _ in range(30):  # Check 30 times (up to 3 seconds total, 100ms interval)
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(0.1)
+            s.connect(("127.0.0.1", 8000))
+            s.close()
+            server_ready = True
+            log("FastAPI server detected ready!")
+            break
+        except Exception:
+            time.sleep(0.1)
+            
+    if not server_ready:
+        log("Warning: Server was not detected ready on port 8000. Continuing launch anyway...")
     
     # 4. Launch PyWebView GUI
     ui_success = False

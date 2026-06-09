@@ -65,25 +65,39 @@ class ActionExecutor:
                 "cmd": "cmd.exe",
                 "powershell": "powershell.exe",
                 "vs code": "code",
-                "code": "code"
+                "code": "code",
+                "camera": "microsoft.windows.camera:",
+                "webcam": "microsoft.windows.camera:"
             }
             exe = apps.get(name, name)
             try:
-                subprocess.Popen(exe, shell=True)
+                if ":" in exe and not exe.startswith("\\") and len(exe) > 2:
+                    os.startfile(exe)
+                else:
+                    subprocess.Popen(exe, shell=True)
                 return f"Opened {name}."
             except Exception as e:
-                # Fallback to start command
+                # Fallback to start command or startfile
                 try:
-                    subprocess.Popen(f"start {name}", shell=True)
+                    if ":" in exe and not exe.startswith("\\") and len(exe) > 2:
+                        os.startfile(exe)
+                    else:
+                        subprocess.Popen(f"start {exe}", shell=True)
                     return f"Opened {name}."
                 except:
                     return f"Could not open {name}. Error: {e}"
         else:  # macOS / Linux
+            mac_apps = {
+                "camera": "FaceTime",
+                "webcam": "FaceTime"
+            }
+            target_name = mac_apps.get(name, name)
             try:
                 if os.uname().sysname == 'Darwin':  # macOS
-                    subprocess.Popen(["open", "-a", name])
+                    subprocess.Popen(["open", "-a", target_name])
                 else:  # Linux
-                    subprocess.Popen([name], shell=True)
+                    linux_name = "cheese" if name in ["camera", "webcam"] else name
+                    subprocess.Popen([linux_name], shell=True)
                 return f"Opened {name}."
             except Exception as e:
                 return f"Could not open {name}: {e}"
@@ -383,17 +397,43 @@ class ActionExecutor:
         name = params.get("name", "").strip()
         if not name:
             return "Application name is missing."
+        
+        self.log(f"Attempting to install application: {name}")
+        error_msg = ""
+        
         if os.name == 'nt':  # Windows
-            # Run winget to install
-            cmd = f'winget install "{name}" --silent --accept-source-agreements --accept-package-agreements'
+            # First query winget search to find a precise matching ID
+            search_cmd = f'winget search "{name}"'
+            search_id = None
             try:
-                res = subprocess.run(cmd, shell=True, text=True, capture_output=True, timeout=60)
-                if res.returncode == 0:
-                    return f"Application '{name}' installed successfully."
-                else:
-                    return f"Winget failed to install '{name}'. Exit code: {res.returncode}. Error: {res.stderr}"
+                search_res = subprocess.run(search_cmd, shell=True, text=True, capture_output=True, timeout=15)
+                if search_res.returncode == 0:
+                    lines = search_res.stdout.split('\n')
+                    for line in lines:
+                        parts = re.split(r'\s{2,}', line.strip())
+                        if len(parts) >= 2 and parts[0].lower() == name.lower():
+                            search_id = parts[1]
+                            break
+                    if not search_id:
+                        for line in lines[2:]:
+                            parts = re.split(r'\s{2,}', line.strip())
+                            if len(parts) >= 2:
+                                search_id = parts[1]
+                                break
             except Exception as e:
-                return f"Failed to run winget install: {e}"
+                self.log(f"Winget search error: {e}")
+
+            install_target = search_id if search_id else name
+            cmd = f'winget install "{install_target}" --silent --accept-source-agreements --accept-package-agreements'
+            self.log(f"Running command: {cmd}")
+            try:
+                res = subprocess.run(cmd, shell=True, text=True, capture_output=True, timeout=90)
+                if res.returncode == 0:
+                    return f"Application '{name}' installed successfully via winget."
+                else:
+                    error_msg = f"Winget failed with exit code {res.returncode}. Output: {res.stdout.strip()} {res.stderr.strip()}"
+            except Exception as e:
+                error_msg = str(e)
         elif os.name == 'posix':
             try:
                 import platform
@@ -401,15 +441,23 @@ class ActionExecutor:
                     cmd = f'brew install "{name}"'
                 else:
                     cmd = f'sudo apt-get install -y "{name}"'
-                res = subprocess.run(cmd, shell=True, text=True, capture_output=True, timeout=60)
+                res = subprocess.run(cmd, shell=True, text=True, capture_output=True, timeout=90)
                 if res.returncode == 0:
                     return f"Application '{name}' installed successfully."
                 else:
-                    return f"Failed to install '{name}': {res.stderr}"
+                    error_msg = res.stderr.strip()
             except Exception as e:
-                return f"Installation command failed: {e}"
+                error_msg = str(e)
         else:
-            return "Unsupported operating system for installer."
+            error_msg = "Unsupported operating system."
+
+        # If it failed to install, fall back to searching the web for download page
+        self.log(f"Installation of '{name}' failed: {error_msg}. Falling back to web search...")
+        try:
+            self.action_search_web({"query": f"download {name} official site"})
+            return f"Could not install '{name}' directly ({error_msg}). Opened a web search for the official download page instead."
+        except Exception as se:
+            return f"Failed to install '{name}' and failed web search fallback: {se}"
 
     def action_capture_camera(self, params):
         try:

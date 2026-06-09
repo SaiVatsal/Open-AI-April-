@@ -96,6 +96,59 @@ async def process_user_prompt(text):
     set_state("thinking")
     log_to_ui(f"Processing user prompt: '{text}'")
     
+    # Check for instant shortcuts to optimize response speed for common actions
+    clean_text = re.sub(r'[^\w\s]', '', text.lower()).strip()
+    
+    shortcut_handled = False
+    shortcut_response = ""
+    shortcut_action_type = None
+    shortcut_params = None
+    
+    if clean_text in ["open camera", "start camera", "launch camera", "open webcam", "start webcam"]:
+        shortcut_response = "Opening the camera app now."
+        shortcut_action_type = "open_app"
+        shortcut_params = {"name": "camera"}
+        shortcut_handled = True
+    elif clean_text in ["open notepad", "start notepad", "launch notepad"]:
+        shortcut_response = "Opening Notepad."
+        shortcut_action_type = "open_app"
+        shortcut_params = {"name": "notepad"}
+        shortcut_handled = True
+    elif clean_text in ["open calculator", "start calculator", "launch calculator", "open calc", "start calc"]:
+        shortcut_response = "Opening the calculator."
+        shortcut_action_type = "open_app"
+        shortcut_params = {"name": "calculator"}
+        shortcut_handled = True
+        
+    if shortcut_handled:
+        log_to_ui(f"Shortcut matched: {clean_text}")
+        await broadcast({"type": "assistant_start"})
+        # Send full text to UI immediately
+        await broadcast({"type": "assistant_token", "token": shortcut_response})
+        await broadcast({"type": "assistant_final", "text": shortcut_response})
+        
+        # Save to history
+        conversation_history.append({"role": "user", "content": text})
+        conversation_history.append({"role": "assistant", "content": shortcut_response})
+        
+        # Speak response
+        tts.speak(shortcut_response)
+        tts.flush()
+        
+        # Run action
+        await broadcast({"type": "action_start", "action": shortcut_action_type})
+        loop = asyncio.get_event_loop()
+        action_result = await loop.run_in_executor(None, action_executor.execute, shortcut_action_type, shortcut_params)
+        log_to_ui(f"Shortcut Action Result: {action_result}")
+        await broadcast({
+            "type": "action_complete", 
+            "action": shortcut_action_type, 
+            "result": action_result
+        })
+        
+        set_state("idle")
+        return
+
     # 3. Compile prompt messages
     system_prompt = config_manager.get("system_prompt")
     
@@ -112,7 +165,7 @@ async def process_user_prompt(text):
         "output a tag in the exact format: [MEMORIZE: <fact to remember>]. You can do this mid-sentence or at the end. Do not speak this tag.\n"
         "2. You can control the user's computer by outputting action tags in your response. Only perform requested actions. "
         "Supported tags are:\n"
-        "  - [ACTION: open_app name=\"<app name>\"] (e.g. notepad, calculator, chrome)\n"
+        "  - [ACTION: open_app name=\"<app name>\"] (e.g. notepad, calculator, chrome, camera)\n"
         "  - [ACTION: open_website url=\"<url or search terms>\"] (e.g. youtube.com, github.com)\n"
         "  - [ACTION: search_web query=\"<search query>\"]\n"
         "  - [ACTION: get_weather city=\"<city name>\"]\n"
@@ -294,7 +347,7 @@ async def websocket_endpoint(websocket: WebSocket):
     active_connections.add(websocket)
     log_to_ui("Frontend client connected.")
     
-    # Send initial configuration and memories
+    # Send initial configuration, memories, and status immediately
     try:
         await websocket.send_json({
             "type": "settings", 
@@ -308,6 +361,20 @@ async def websocket_endpoint(websocket: WebSocket):
         await websocket.send_json({
             "type": "state",
             "state": current_state
+        })
+        
+        # Send system and Ollama status instantly
+        cpu = psutil.cpu_percent()
+        ram = psutil.virtual_memory().percent
+        ollama_ok = ollama_client.is_running()
+        models = ollama_client.list_models() if ollama_ok else []
+        await websocket.send_json({
+            "type": "status",
+            "cpu": cpu,
+            "ram": ram,
+            "ollama_running": ollama_ok,
+            "models": models,
+            "current_model": config_manager.get("ollama_model")
         })
     except Exception as e:
         print(f"Error sending initial handshake: {e}")
@@ -474,6 +541,9 @@ app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
 async def startup_event():
     global main_loop
     main_loop = asyncio.get_running_loop()
+    
+    # Start TTS background worker immediately to query voices
+    tts.start_worker()
     
     # Auto-start Ollama if needed
     loop = asyncio.get_event_loop()

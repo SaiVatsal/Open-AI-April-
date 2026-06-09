@@ -16,6 +16,7 @@ class TextToSpeech:
         self.state_callback = None
         self.lock = threading.Lock()
         self.interrupted = False
+        self.voices = []
 
     def log(self, msg):
         print(f"[TTS] {msg}")
@@ -39,28 +40,31 @@ class TextToSpeech:
             self.worker_thread = None
 
     def get_voices(self):
-        # We need to initialize an engine briefly to query voices
-        try:
-            temp_engine = pyttsx3.init()
-            voices = temp_engine.getProperty('voices')
-            voice_list = []
-            for idx, voice in enumerate(voices):
-                voice_list.append({
-                    "id": voice.id,
-                    "name": voice.name,
-                    "languages": voice.languages,
-                    "gender": voice.gender,
-                    "index": idx
-                })
-            return voice_list
-        except Exception as e:
-            self.log(f"Error listing voices: {e}")
-            return []
+        return self.voices
 
     def _speech_worker(self):
         # Initialize pyttsx3 inside the thread to avoid COM apartment thread issues on Windows
         try:
             self.engine = pyttsx3.init()
+            # Query voices inside correct COM thread
+            self.voices = []
+            voices = self.engine.getProperty('voices')
+            for idx, voice in enumerate(voices):
+                langs = []
+                if voice.languages:
+                    for l in voice.languages:
+                        if isinstance(l, bytes):
+                            langs.append(l.decode('utf-8', errors='ignore'))
+                        elif isinstance(l, str):
+                            langs.append(l)
+                self.voices.append({
+                    "id": str(voice.id),
+                    "name": str(voice.name),
+                    "languages": langs,
+                    "gender": str(voice.gender) if voice.gender else "unknown",
+                    "index": idx
+                })
+            self.log(f"Loaded {len(self.voices)} voices in COM thread.")
         except Exception as e:
             self.log(f"Failed to initialize pyttsx3 engine: {e}")
             self.running = False
@@ -122,7 +126,10 @@ class TextToSpeech:
                 for sentence in sentences[:-1]:
                     s = sentence.strip()
                     if s:
-                        self.speech_queue.put(s)
+                        # Clean bracketed tags from the sentence (e.g. [ACTION: ...], [MEMORIZE: ...])
+                        s_clean = re.sub(r'\[.*?\]', '', s).strip()
+                        if s_clean:
+                            self.speech_queue.put(s_clean)
                 self.sentence_buffer = sentences[-1]
 
     def flush(self):
@@ -130,7 +137,10 @@ class TextToSpeech:
         with self.lock:
             s = self.sentence_buffer.strip()
             if s:
-                self.speech_queue.put(s)
+                # Clean bracketed tags from the remaining text
+                s_clean = re.sub(r'\[.*?\]', '', s).strip()
+                if s_clean:
+                    self.speech_queue.put(s_clean)
             self.sentence_buffer = ""
 
     def stop(self):

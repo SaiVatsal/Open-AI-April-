@@ -95,7 +95,7 @@ class SpeechToText:
         try:
             self.stream = sd.RawInputStream(
                 samplerate=self.sample_rate, 
-                blocksize=8000, 
+                blocksize=2000, 
                 dtype='int16', 
                 channels=1, 
                 callback=self._audio_callback
