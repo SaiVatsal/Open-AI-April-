@@ -132,30 +132,8 @@ body {
     overflow: hidden;
 }
 
-/* Panel 1: Left Scripting Console */
-.console-section {
-    width: 320px;
-    border-right: 1px solid rgba(255, 255, 255, 0.05);
-    display: flex;
-    flex-direction: column;
-    padding: 20px;
-    background: rgba(0, 0, 0, 0.45);
-    overflow: hidden;
-}
-
-.console-header {
-    font-size: 0.75rem;
-    font-weight: 800;
-    color: var(--current-accent);
-    letter-spacing: 2px;
-    margin-bottom: 12px;
-    font-family: var(--font-code);
-    text-shadow: 0 0 10px var(--current-accent-glow);
-    text-transform: uppercase;
-}
-
 .orb-container {
-    flex: 1;
+    flex: 0 0 240px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -352,6 +330,7 @@ body {
 .file-status-box {
     margin-top: 20px;
     width: 100%;
+    max-width: 800px;
     background: rgba(255, 255, 255, 0.05);
     border: 1px dashed rgba(255, 255, 255, 0.15);
     border-radius: 10px;
@@ -429,6 +408,9 @@ body {
 }
 
 .transcript-container {
+    width: 100%;
+    max-width: 800px;
+    margin: 15px 0;
     flex: 1;
     overflow-y: auto;
     display: flex;
@@ -517,6 +499,8 @@ body {
 }
 
 .input-container {
+    width: 100%;
+    max-width: 800px;
     display: flex;
     gap: 10px;
     margin-top: 15px;
