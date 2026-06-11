@@ -103,6 +103,63 @@ class OllamaClient:
             self.log(f"Error pulling model: {e}")
             return False
 
+    def route_model(self, messages):
+        """Routes messages to the best model based on capabilities, with fallback."""
+        default_model = config_manager.get("ollama_model", "gemma:2b")
+        if not config_manager.get("model_routing_enabled", True):
+            return default_model
+
+        pulled_models = self.list_models()
+        if not pulled_models:
+            return default_model
+
+        # 1. Vision Routing Check
+        has_image = False
+        for msg in messages:
+            if isinstance(msg, dict):
+                if "images" in msg and msg["images"]:
+                    has_image = True
+                    break
+                content = msg.get("content", "")
+                if isinstance(content, str) and ("[ACTION: capture_camera]" in content or "camera" in content.lower()):
+                    if "user dropped image" in content.lower() or "attached webcam image" in content.lower():
+                        has_image = True
+                        break
+
+        if has_image:
+            for m in pulled_models:
+                name = m.lower()
+                if "llava" in name or "moondream" in name or "vision" in name:
+                    self.log(f"Routing vision task to model: {m}")
+                    return m
+            self.log("Vision task detected but no local vision model (llava, moondream) found. Falling back to default.")
+            return default_model
+
+        # 2. Coding/Shell Routing Check
+        last_prompt = ""
+        if messages:
+            last_prompt = messages[-1].get("content", "")
+            if not isinstance(last_prompt, str):
+                last_prompt = ""
+                
+        is_coding = False
+        coding_keywords = ["write code", "edit file", "run command", "shell command", "terminal", "execute command", "powershell", "python script", "git status", "git diff", "install app"]
+        for kw in coding_keywords:
+            if kw in last_prompt.lower():
+                is_coding = True
+                break
+
+        if is_coding:
+            for m in pulled_models:
+                name = m.lower()
+                if "coder" in name or "deepseek" in name or ("code" in name and "guidelines" not in name):
+                    self.log(f"Routing coding/shell task to model: {m}")
+                    return m
+            self.log("Coding task detected but no local coder model (qwen2.5-coder, deepseek-coder) found. Falling back to default.")
+            return default_model
+
+        return default_model
+
     def chat_stream(self, messages, model=None, on_token_callback=None):
         """
         Sends chat history to Ollama and streams the response tokens back.
@@ -112,7 +169,7 @@ class OllamaClient:
             return
 
         if not model:
-            model = config_manager.get("ollama_model", "llama3")
+            model = self.route_model(messages)
 
         # Fallback to first available model if current is not pulled
         models = self.list_models()

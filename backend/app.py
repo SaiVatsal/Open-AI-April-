@@ -310,15 +310,20 @@ async def process_user_prompt(text):
     messages.append(current_message)
     conversation_history.append(current_message)
 
-    # 4. Stream response from Ollama
-    full_response = ""
-    await broadcast({"type": "assistant_start"})
+    from backend.tokenjuice import token_juice
+
+    # Multi-turn Agent loop
+    loop_count = 0
+    max_loops = 4
     
-    try:
-        # We start the speech worker to prepare for playing sentences
-        tts.start_worker()
+    while loop_count < max_loops:
+        loop_count += 1
+        set_state("thinking")
         
-        # Stream from Ollama
+        full_response = ""
+        await broadcast({"type": "assistant_start"})
+        
+        # Stream response from Ollama
         loop = asyncio.get_event_loop()
         def get_ollama_stream():
             return ollama_client.chat_stream(
@@ -326,82 +331,69 @@ async def process_user_prompt(text):
                 model=config_manager.get("ollama_model")
             )
             
-        # Run synchronous requests generator in thread pool
         stream = await loop.run_in_executor(None, get_ollama_stream)
         
         for token in stream:
             full_response += token
-            # Send token to UI
             await broadcast({"type": "assistant_token", "token": token})
             
-            # Send token to TTS (it handles sentence chunking internally)
-            # Skip sending text inside brackets [ACTION: ...] or [MEMORIZE: ...] to TTS
-            # A simple way: if token starts or contains '[', we pause TTS feeding, 
-            # but since Ollama streams word by word, we should feed clean text.
-            # For simplicity, we filter out action tags from speech queue at the sentence level inside tts.py,
-            # or we can clean it here before sending. Cleaning here is safer:
-            clean_token = token
-            # Check if we are inside a bracket tag in the growing full_response
-            # (We will filter out tags from the speech queue below)
-            tts.speak(clean_token)
-            
-        # Flush remaining speech buffer
-        tts.flush()
-        
-        # 5. Save assistant response to conversation history
-        assistant_message = {"role": "assistant", "content": full_response}
-        conversation_history.append(assistant_message)
-        
-        # Send full response complete
         await broadcast({"type": "assistant_final", "text": full_response})
         
-        # 6. Parse and execute Actions & Memories
-        # Remove tags from speech queue retrospectively if they leaked (our tts.stop and cleaning prevents weird speech)
-        # We execute commands found in full_response
-        await handle_actions_and_memories(full_response)
+        # 1. Parse Memorize Tags: [MEMORIZE: fact]
+        memory_matches = re.findall(r'\[MEMORIZE:\s*(.*?)\]', full_response)
+        for fact in memory_matches:
+            fact_clean = fact.strip()
+            if fact_clean:
+                log_to_ui(f"Memory detected: '{fact_clean}'")
+                success = memory_manager.add_memory(fact_clean)
+                if success:
+                    await broadcast({"type": "memories", "memories": memory_manager.get_all_memories()})
+                    
+        # 2. Parse Action Tags: [ACTION: name param=val]
+        action_matches = re.findall(r'\[ACTION:\s*(\w+)\s*(.*?)\]', full_response)
         
-    except Exception as e:
-        log_to_ui(f"Error in prompt processing: {e}")
-        traceback.print_exc()
-        await broadcast({"type": "assistant_final", "text": f"Error: {e}"})
-        set_state("idle")
-
-async def handle_actions_and_memories(text):
-    # 1. Parse Memorize Tags: [MEMORIZE: fact]
-    memory_matches = re.findall(r'\[MEMORIZE:\s*(.*?)\]', text)
-    for fact in memory_matches:
-        fact_clean = fact.strip()
-        if fact_clean:
-            log_to_ui(f"Memory detected: '{fact_clean}'")
-            success = memory_manager.add_memory(fact_clean)
-            if success:
-                # Refresh memories on UI
-                await broadcast({"type": "memories", "memories": memory_manager.get_all_memories()})
-                
-    # 2. Parse Action Tags: [ACTION: name param=val]
-    # We find all occurrences of [ACTION: ...]
-    action_matches = re.findall(r'\[ACTION:\s*(\w+)\s*(.*?)\]', text)
-    for action_type, params in action_matches:
-        log_to_ui(f"Action detected: {action_type} with parameters: {params}")
-        await broadcast({"type": "action_start", "action": action_type})
-        
-        # Run action in executor in background thread to avoid blocking FastAPI
-        loop = asyncio.get_event_loop()
-        action_result = await loop.run_in_executor(None, action_executor.execute, action_type, params)
-        
-        log_to_ui(f"Action Result: {action_result}")
-        await broadcast({
-            "type": "action_complete", 
-            "action": action_type, 
-            "result": action_result
-        })
-        
-        # Speak action result if it's informational (weather or system status or volume)
-        if action_type in ["get_weather", "system_status"] and action_result:
-            tts.speak(f" Here is the result: {action_result}")
-            tts.flush()
+        if not action_matches:
+            # No actions to execute, this is the final response
+            assistant_message = {"role": "assistant", "content": full_response}
+            conversation_history.append(assistant_message)
             
-    # Set state to idle if we are done and TTS is not playing
+            # Speak final response (strip bracket tags)
+            spoken_text = re.sub(r'\[(?:ACTION|MEMORIZE):.*?\]', '', full_response).strip()
+            if spoken_text:
+                tts.start_worker()
+                tts.speak(spoken_text)
+                tts.flush()
+            break
+        else:
+            # We have actions to execute!
+            # Save intermediate response to message contexts
+            messages.append({"role": "assistant", "content": full_response})
+            conversation_history.append({"role": "assistant", "content": full_response})
+            
+            for action_type, params in action_matches:
+                log_to_ui(f"Executing loop action: {action_type} with parameters: {params}")
+                await broadcast({"type": "action_start", "action": action_type})
+                
+                # Execute action
+                action_result = await loop.run_in_executor(None, action_executor.execute, action_type, params)
+                log_to_ui(f"Action Result length: {len(str(action_result))}")
+                
+                # Compact output via TokenJuice
+                compacted_result = token_juice.compact(action_type, action_result)
+                log_to_ui(f"Compacted Action Result length: {len(compacted_result)}")
+                
+                await broadcast({
+                    "type": "action_complete", 
+                    "action": action_type, 
+                    "result": action_result
+                })
+                
+                # Append result as system observation to feed back to the LLM
+                messages.append({
+                    "role": "user",
+                    "content": f"[SYSTEM: Action '{action_type}' completed. Result:\n{compacted_result}]"
+                })
+                
     if not tts.speaking:
         set_state("idle")
 

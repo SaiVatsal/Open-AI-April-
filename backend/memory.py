@@ -8,6 +8,7 @@ class MemoryManager:
     def __init__(self):
         self.db_path = DATABASE_FILE
         self.init_db()
+        self.sync_to_obsidian_vault()
 
     def init_db(self):
         try:
@@ -47,6 +48,7 @@ class MemoryManager:
             conn.commit()
             conn.close()
             print(f"[Memory] Memorized: '{fact}'")
+            self.sync_to_obsidian_vault()
             return True
         except Exception as e:
             print(f"[Memory] Error adding memory: {e}")
@@ -81,6 +83,7 @@ class MemoryManager:
             conn.commit()
             conn.close()
             print(f"[Memory] Deleted memory ID: {memory_id}")
+            self.sync_to_obsidian_vault()
             return True
         except Exception as e:
             print(f"[Memory] Error deleting memory: {e}")
@@ -94,9 +97,36 @@ class MemoryManager:
             conn.commit()
             conn.close()
             print("[Memory] All memories cleared.")
+            self.sync_to_obsidian_vault()
             return True
         except Exception as e:
             print(f"[Memory] Error clearing memories: {e}")
             return False
+
+    def sync_to_obsidian_vault(self):
+        try:
+            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            vault_dir = os.path.join(base_dir, "vault")
+            if not os.path.exists(vault_dir):
+                os.makedirs(vault_dir)
+                
+            memories = self.get_all_memories()
+            vault_file = os.path.join(vault_dir, "Personal Facts.md")
+            
+            content = "# 🧠 Personal Facts Memory\n\n"
+            content += "These are the personal facts memorized by April, styled as a local Obsidian wiki.\n\n"
+            content += "## Personal Facts\n\n"
+            
+            if not memories:
+                content += "*No facts remembered yet.*\n"
+            else:
+                for _, fact, category in memories:
+                    content += f"- {fact} *(category: {category})*\n"
+                    
+            with open(vault_file, "w", encoding="utf-8") as f:
+                f.write(content)
+            print("[Memory] Synced facts to Obsidian vault.")
+        except Exception as e:
+            print(f"[Memory] Failed to sync to Obsidian vault: {e}")
 
 memory_manager = MemoryManager()

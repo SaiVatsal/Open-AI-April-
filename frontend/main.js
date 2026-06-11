@@ -3,6 +3,13 @@ let ws;
 const reconnectDelay = 3000;
 let reconnectTimer = null;
 
+// Rive Mascot states
+let mascotRive = null;
+let poseInput = null;
+let visemeInput = null;
+let lipsyncInterval = null;
+const visemeCodes = ["sil", "PP", "aa", "ih", "oh", "ou", "FF", "SS", "nn", "DD", "kk", "RR"];
+
 // UI Elements
 const appContainer = document.getElementById("app");
 const titleBar = document.getElementById("titleBar");
@@ -182,6 +189,18 @@ function handleServerMessage(msg) {
             
         case "action_start":
             addLog("action", `Action starting: ${msg.action}`);
+            if (poseInput) {
+                const name = msg.action.toLowerCase();
+                let actionPose = "thinking";
+                if (name.includes("file_write") || name.includes("edit_file") || name.includes("write") || name.includes("create_file")) {
+                    actionPose = "writing";
+                } else if (name.includes("read") || name.includes("search") || name.includes("grep") || name.includes("find")) {
+                    actionPose = "bookreading";
+                } else if (name.includes("camera") || name.includes("screen") || name.includes("capture")) {
+                    actionPose = "recording";
+                }
+                poseInput.value = actionPose;
+            }
             break;
             
         case "action_complete":
@@ -189,6 +208,7 @@ function handleServerMessage(msg) {
             if (msg.action === "play_game") {
                 launchSnakeGame();
             }
+            updateMascotState(appState);
             break;
             
         case "log":
@@ -251,6 +271,8 @@ function updateState(state) {
         appContainer.style.setProperty("--current-accent-glow", "rgba(245, 158, 11, 0.35)");
         stateLabel.textContent = "Speaking...";
     }
+    
+    updateMascotState(state);
 }
 
 // Event Listeners for Interaction
@@ -712,5 +734,99 @@ function stopSnakeGame() {
     gameModal.classList.remove("active");
 }
 
-// Start connection
+// Rive Mascot helper functions
+function initMascot() {
+    const canvas = document.getElementById("mascotCanvas");
+    if (!canvas) return;
+    
+    if (typeof rive === "undefined") {
+        console.warn("Rive library is not loaded. Falling back to the HUD Orb.");
+        showFallbackLogo();
+        return;
+    }
+    
+    try {
+        mascotRive = new rive.Rive({
+            src: "tiny_mascot.riv",
+            canvas: canvas,
+            autoplay: true,
+            stateMachines: "Main State Machine",
+            onLoad: () => {
+                try {
+                    mascotRive.resizeDrawingSurfaceToCanvas();
+                    
+                    const inputs = mascotRive.stateMachineInputs("Main State Machine");
+                    poseInput = inputs.find(i => i.name === "pose");
+                    visemeInput = inputs.find(i => i.name === "mouthVisemeCode");
+                    
+                    console.log("Rive Mascot loaded successfully.");
+                    updateMascotState(appState);
+                } catch (err) {
+                    console.error("Error configuring Rive inputs:", err);
+                    showFallbackLogo();
+                }
+            },
+            onLoadError: (err) => {
+                console.error("Failed to load Rive mascot file:", err);
+                showFallbackLogo();
+            }
+        });
+        
+        // Canvas click behaves exactly like the HUD Orb
+        canvas.addEventListener("click", toggleListening);
+    } catch (e) {
+        console.error("Rive initialization failed:", e);
+        showFallbackLogo();
+    }
+}
+
+function showFallbackLogo() {
+    const canvas = document.getElementById("mascotCanvas");
+    const orbOuter = document.getElementById("orbOuter");
+    if (canvas) canvas.style.display = "none";
+    if (orbOuter) orbOuter.style.display = "flex";
+}
+
+function updateMascotState(state) {
+    if (!poseInput) return;
+    
+    stopLipsync();
+    
+    if (state === "idle") {
+        poseInput.value = "idle";
+        if (visemeInput) visemeInput.value = "sil";
+    } else if (state === "listening") {
+        poseInput.value = "recording";
+        if (visemeInput) visemeInput.value = "sil";
+    } else if (state === "thinking") {
+        poseInput.value = "thinking";
+        if (visemeInput) visemeInput.value = "sil";
+    } else if (state === "speaking") {
+        poseInput.value = "idle";
+        startLipsync();
+    }
+}
+
+function startLipsync() {
+    stopLipsync();
+    lipsyncInterval = setInterval(() => {
+        if (visemeInput) {
+            const idx = Math.floor(Math.random() * visemeCodes.length);
+            visemeInput.value = visemeCodes[idx];
+        }
+    }, 150);
+}
+
+function stopLipsync() {
+    if (lipsyncInterval) {
+        clearInterval(lipsyncInterval);
+        lipsyncInterval = null;
+    }
+    if (visemeInput) {
+        visemeInput.value = "sil";
+    }
+}
+
+// Start connection and Mascot
+initMascot();
 connect();

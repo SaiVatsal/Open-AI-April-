@@ -45,7 +45,8 @@
             <!-- Middle: Main Dashboard (Core visualizer and voice/settings button) -->
             <div class="dashboard-section">
                 <div class="orb-container">
-                    <div class="orb-outer" id="orbOuter">
+                    <canvas id="mascotCanvas" width="220" height="220" class="mascot-canvas" style="display: block;"></canvas>
+                    <div class="orb-outer" id="orbOuter" style="display: none;">
                         <img src="logo.png" alt="April Logo" class="orb-logo" id="orbLogo">
                         <div class="orb-inner" id="orbInner" style="display: none;"></div>
                     </div>
@@ -227,6 +228,7 @@
         </div>
     </div>
 
+    <script src="https://unpkg.com/@rive-app/canvas@2.7.0"></script>
     <script src="main.js"></script>
 </body>
 </html>
