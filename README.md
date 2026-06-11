@@ -3,6 +3,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/SaiVatsal/Open-AI-April-?style=for-the-badge&color=FF003C)](https://github.com/SaiVatsal/Open-AI-April-/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/SaiVatsal/Open-AI-April-?style=for-the-badge&color=8A2BE2)](https://github.com/SaiVatsal/Open-AI-April-/network/members)
 [![License](https://img.shields.io/github/license/SaiVatsal/Open-AI-April-?style=for-the-badge&color=blue)](LICENSE)
+[![Lint Codebase](https://github.com/SaiVatsal/Open-AI-April-/actions/workflows/lint.yml/badge.svg)](https://github.com/SaiVatsal/Open-AI-April-/actions/workflows/lint.yml)
 
 April is a **100% private, offline voice assistant** with a premium glassmorphic overlay interface and an **interactive animated Rive mascot companion**. Running entirely on your desktop using Python, Vosk, and local models (via Ollama), April executes terminal actions, synchronizes knowledge to Obsidian, controls your PC, and talks back to you in real-time.
 
